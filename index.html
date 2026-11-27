@@ -118,27 +118,33 @@
 
         <!-- Pengaturan Utama -->
         <div class="border-t border-slate-100 pt-3 space-y-2.5">
-          <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-2.5">
             <div>
-              <label for="input-k" class="block text-[11px] font-medium text-slate-600 mb-1">Jumlah warna</label>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-k" class="text-[11px] font-medium text-slate-600">Jumlah warna</label>
+                <span id="input-k-val" class="text-xs font-mono-code font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">8</span>
+              </div>
               <input
                 id="input-k"
-                type="number"
+                type="range"
                 min="2"
-                max="64"
+                max="32"
                 value="8"
-                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                class="w-full accent-indigo-600 cursor-pointer"
               />
             </div>
             <div>
-              <label for="input-boost" class="block text-[11px] font-medium text-slate-600 mb-1">Boost cerah (1-8)</label>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-boost" class="text-[11px] font-medium text-slate-600">Boost cerah (1-8)</label>
+                <span id="input-boost-val" class="text-xs font-mono-code font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">3</span>
+              </div>
               <input
                 id="input-boost"
-                type="number"
+                type="range"
                 min="1"
                 max="8"
                 value="3"
-                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                class="w-full accent-indigo-600 cursor-pointer"
               />
             </div>
           </div>
@@ -550,8 +556,10 @@
       presetBtns: document.querySelectorAll(".preset-btn"),
 
       inputK: document.getElementById("input-k"),
+      inputKVal: document.getElementById("input-k-val"),
       selectCmyk: document.getElementById("select-cmyk"),
       inputBoost: document.getElementById("input-boost"),
+      inputBoostVal: document.getElementById("input-boost-val"),
       selectSepMode: document.getElementById("select-sep-mode"),
       rasterOptionsPanel: document.getElementById("raster-options-panel"),
       rasterCellInfo: document.getElementById("raster-cell-info"),
@@ -1222,7 +1230,9 @@
         }
 
         dom.inputK.value = k;
+        dom.inputKVal.textContent = k;
         dom.inputBoost.value = boost;
+        dom.inputBoostVal.textContent = boost;
         dom.inputRasterLpi.value = rasterLpi;
         dom.inputRasterDpi.value = rasterDpi;
         updateRasterOptionUI();
@@ -2031,6 +2041,22 @@
 
     dom.selectSepMode.addEventListener("change", () => {
       updateRasterOptionUI();
+      runColorSeparation();
+    });
+
+    dom.inputK.addEventListener("input", () => {
+      dom.inputKVal.textContent = dom.inputK.value;
+    });
+    dom.inputK.addEventListener("change", () => {
+      dom.inputKVal.textContent = dom.inputK.value;
+      runColorSeparation();
+    });
+
+    dom.inputBoost.addEventListener("input", () => {
+      dom.inputBoostVal.textContent = dom.inputBoost.value;
+    });
+    dom.inputBoost.addEventListener("change", () => {
+      dom.inputBoostVal.textContent = dom.inputBoost.value;
       runColorSeparation();
     });
 
