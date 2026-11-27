@@ -17,20 +17,27 @@
       --muted: #66615A;
       --line: #E3DDD3;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       background-color: var(--paper);
       color: var(--ink);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
+
     .font-art {
       font-family: 'Gaegu', 'Fraunces', cursive, serif;
       letter-spacing: -0.01em;
     }
+
     .font-mono-code {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
+
     .checkerboard {
       background-color: #ffffff;
       background-image:
@@ -41,14 +48,29 @@
       background-size: 16px 16px;
       background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
+
     input[type="range"] {
       accent-color: #181715;
       cursor: pointer;
     }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: var(--paper-2); }
-    ::-webkit-scrollbar-thumb { background: #CFC8BC; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #A89F91; }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--paper-2);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #CFC8BC;
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A89F91;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-[#181715] selection:text-[#FAF8F4]">
@@ -57,7 +79,7 @@
   <header class="border-b border-[#E3DDD3] bg-[#FAF8F4]/95 backdrop-blur sticky top-0 z-30">
     <div class="max-w-[1600px] mx-auto px-4 md:px-7 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-2xl bg-[#181715] text-[#FAF8F4] flex items-center justify-center font-art text-2xl font-bold shadow-xs">
+        <div class="w-10 h-10 rounded-2xl bg-[#181715] text-[#FAF8F4] flex items-center justify-center font-art text-2xl font-bold shadow-sm">
           pw
         </div>
         <div>
@@ -70,7 +92,7 @@
             </span>
           </div>
           <p class="text-xs text-[#66615A] mt-0.5">
-            Separasi warna tekstil, gradasi &amp; raster halftone · Tanpa downscaling
+            Auto-deteksi jumlah layer · Separasi warna tekstil, gradasi &amp; raster halftone
           </p>
         </div>
       </div>
@@ -151,7 +173,7 @@
             </div>
             <input id="brightQuota" type="range" min="1" max="8" value="3" class="w-full" />
             <p class="text-[11px] text-[#66615A] mt-1 leading-relaxed">
-              10% piksel paling jenuh/cerah dihitung lebih berat agar warna aksen kecil mendapat slot tersendiri.
+              Gradasi &amp; piksel bernuansa pastel/cerah mendapat bobot tersendiri agar transisi kelopak tidak terpotong kasar.
             </p>
           </div>
         </div>
@@ -161,16 +183,16 @@
           <div class="p-3 rounded-2xl bg-[#FAF8F4] border border-[#E3DDD3] text-xs space-y-1.5">
             <div class="font-semibold text-[#181715]">Mode Terkunci: 4 Channel Raster CMYK Akurat</div>
             <p class="text-[11px] text-[#66615A] leading-relaxed">
-              Memisahkan gambar menjadi tepat <strong>4 warna raster</strong> sesuai kandungan warna aslinya: bila tidak ada kuning (<span class="font-mono-code">Y</span>), raster kuning tidak dimunculkan.
+              Warna channel mengikuti warna asli gambar tanpa menambah tinta palsu: jika area tidak mengandung kuning (<span class="font-mono-code">Y</span>), raster kuning tidak dimunculkan.
             </p>
           </div>
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1.5">
               <label for="kBoost">Pembangkitan Hitam / GCR (%)</label>
-              <span id="kBoostVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">25%</span>
+              <span id="kBoostVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">20%</span>
             </div>
-            <input id="kBoost" type="range" min="0" max="100" value="25" class="w-full" />
+            <input id="kBoost" type="range" min="0" max="100" value="20" class="w-full" />
           </div>
 
           <div>
@@ -179,6 +201,9 @@
               <span id="inkGateVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">8%</span>
             </div>
             <input id="inkGate" type="range" min="0" max="30" value="8" class="w-full" />
+            <p class="text-[11px] text-[#66615A] mt-1 leading-relaxed">
+              Tinta di bawah ambang ini dibersihkan (0%) agar warna yang tidak ada di gambar tidak ikut tercetak.
+            </p>
           </div>
         </div>
       </section>
@@ -193,9 +218,9 @@
         <div>
           <label for="rasterMode" class="block text-xs font-semibold mb-1.5">Mode Raster</label>
           <select id="rasterMode" class="w-full rounded-xl bg-[#FAF8F4] border border-[#DDD6CA] px-3 py-2 text-xs font-medium text-[#181715]">
-            <option value="all" selected>Halftone di seluruh gambar</option>
-            <option value="gradient_only">Halftone di area gradasi saja</option>
-            <option value="none">Tanpa raster (solid)</option>
+            <option value="all" selected>Halftone di seluruh gambar (gradasi halus)</option>
+            <option value="gradient_only">Utamakan area gradasi (area padat tetap solid)</option>
+            <option value="none">Tanpa raster (flat / solid)</option>
           </select>
         </div>
 
@@ -210,7 +235,7 @@
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1">
-              <label id="angleLabel" for="angle">Sudut Titik (derajat)</label>
+              <label id="angleLabel" for="angle">Sudut Titik (°)</label>
               <span id="angleVal" class="font-mono-code">45°</span>
             </div>
             <input id="angle" type="range" min="0" max="90" value="45" class="w-full" />
@@ -229,7 +254,7 @@
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1">
-              <label for="dpi">Resolusi Cetak (DPI)</label>
+              <label for="dpi">Resolusi Cetak</label>
               <span id="dpiVal" class="font-mono-code">300</span>
             </div>
             <input id="dpi" type="range" min="150" max="600" step="50" value="300" class="w-full" />
@@ -238,7 +263,7 @@
 
         <div id="solidThresholdWrap">
           <div class="flex justify-between text-xs font-semibold mb-1">
-            <label for="solidDelta">Area padat jika ΔE &lt;</label>
+            <label for="solidDelta">Batas Area Padat (ΔE &lt;)</label>
             <span id="solidDeltaVal" class="font-mono-code">4.0</span>
           </div>
           <input id="solidDelta" type="range" min="1" max="12" step="0.5" value="4.0" class="w-full" />
@@ -306,6 +331,11 @@
           </div>
         </div>
 
+        <!-- Toast / Message Box (replaces alert) -->
+        <div id="toastBox" class="hidden absolute top-3.5 right-3.5 px-3.5 py-2 rounded-2xl bg-[#181715] text-[#FAF8F4] text-xs font-medium shadow-lg max-w-xs">
+          <span id="toastText"></span>
+        </div>
+
         <div class="absolute bottom-3 left-3.5 px-3 py-1.5 rounded-full bg-[#FAF8F4]/90 border border-[#DDD6CA] text-[11px] text-[#4A453E]">
           Klik kiri tahan + geser untuk memindahkan gambar · Scroll untuk zoom · 100% Tanpa Downscale
         </div>
@@ -327,7 +357,7 @@
           </div>
 
           <div id="paletteStrip" class="flex items-center gap-2.5 overflow-x-auto pb-1">
-            <!-- Swatch chips injected here horizontally -->
+            <!-- Swatch chips injected horizontally -->
           </div>
         </div>
 
@@ -338,11 +368,11 @@
             daftar_warna.txt
           </button>
           <button id="btnPsd" type="button"
-            class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#5C4EE5] text-white hover:bg-[#4B3ED1] transition shadow-xs">
+            class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#5C4EE5] text-white hover:bg-[#4B3ED1] transition shadow-sm">
             Download .PSD Berlapis
           </button>
           <button id="btnZip" type="button"
-            class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#189C5A] text-white hover:bg-[#147F49] transition shadow-xs">
+            class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#189C5A] text-white hover:bg-[#147F49] transition shadow-sm">
             Download Semua PNG (.ZIP)
           </button>
         </div>
@@ -351,1102 +381,1202 @@
   </main>
 
   <script>
-    const state = {
-      width: 1600,
-      height: 1200,
-      mode: 'spot',
-      view: 'composite',
-      fabricBg: 'transparent',
-      isolatedIndex: null,
-      zoom: 0.38,
-      panX: 0,
-      panY: 0,
-      isDragging: false,
-      dragStartX: 0,
-      dragStartY: 0,
-      origImageData: null,
-      jobId: 0,
-      layers: []
-    };
+    (() => {
+      'use strict';
 
-    const dom = {
-      btnModeSpot: document.getElementById('btnModeSpot'),
-      btnModeCMYK: document.getElementById('btnModeCMYK'),
-      sec1Title: document.getElementById('sec1Title'),
-      modePill: document.getElementById('modePill'),
-      spotControls: document.getElementById('spotControls'),
-      cmykControls: document.getElementById('cmykControls'),
-      solidThresholdWrap: document.getElementById('solidThresholdWrap'),
-      numColors: document.getElementById('numColors'),
-      numColorsVal: document.getElementById('numColorsVal'),
-      autoKBadge: document.getElementById('autoKBadge'),
-      autoKInfo: document.getElementById('autoKInfo'),
-      btnAutoDetect: document.getElementById('btnAutoDetect'),
-      brightQuota: document.getElementById('brightQuota'),
-      brightQuotaVal: document.getElementById('brightQuotaVal'),
-      kBoost: document.getElementById('kBoost'),
-      kBoostVal: document.getElementById('kBoostVal'),
-      inkGate: document.getElementById('inkGate'),
-      inkGateVal: document.getElementById('inkGateVal'),
-      rasterMode: document.getElementById('rasterMode'),
-      lpi: document.getElementById('lpi'),
-      lpiVal: document.getElementById('lpiVal'),
-      angle: document.getElementById('angle'),
-      angleVal: document.getElementById('angleVal'),
-      angleLabel: document.getElementById('angleLabel'),
-      dotShape: document.getElementById('dotShape'),
-      dpi: document.getElementById('dpi'),
-      dpiVal: document.getElementById('dpiVal'),
-      solidDelta: document.getElementById('solidDelta'),
-      solidDeltaVal: document.getElementById('solidDeltaVal'),
-      dimBadge: document.getElementById('dimBadge'),
-      btnSample: document.getElementById('btnSample'),
-      fileInput: document.getElementById('fileInput'),
-      btnProcess: document.getElementById('btnProcess'),
-      stage: document.getElementById('stage'),
-      stageInner: document.getElementById('stageInner'),
-      displayCanvas: document.getElementById('displayCanvas'),
-      statusPill: document.getElementById('statusPill'),
-      statusText: document.getElementById('statusText'),
-      statusPct: document.getElementById('statusPct'),
-      statusBar: document.getElementById('statusBar'),
-      paletteStrip: document.getElementById('paletteStrip'),
-      btnClearIsolate: document.getElementById('btnClearIsolate'),
-      zoomLabel: document.getElementById('zoomLabel'),
-      btnTxt: document.getElementById('btnTxt'),
-      btnPsd: document.getElementById('btnPsd'),
-      btnZip: document.getElementById('btnZip')
-    };
-
-    const displayCtx = dom.displayCanvas.getContext('2d');
-
-    const SRGB_TO_LIN = new Float32Array(256);
-    for (let i = 0; i < 256; i++) {
-      const v = i / 255;
-      SRGB_TO_LIN[i] = v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92;
-    }
-
-    const XYZ_F_LUT = new Float32Array(4096);
-    for (let i = 0; i < 4096; i++) {
-      const t = i / 4095;
-      XYZ_F_LUT[i] = t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116);
-    }
-
-    function fXyzFast(t) {
-      if (t <= 0) return 16 / 116;
-      if (t >= 1) return Math.cbrt(t);
-      return XYZ_F_LUT[(t * 4095) | 0];
-    }
-
-    function rgbToLabFast(r, g, b, out) {
-      const rr = SRGB_TO_LIN[r];
-      const gg = SRGB_TO_LIN[g];
-      const bb = SRGB_TO_LIN[b];
-      const x = fXyzFast((rr * 0.4124 + gg * 0.3576 + bb * 0.1805) / 0.95047);
-      const y = fXyzFast((rr * 0.2126 + gg * 0.7152 + bb * 0.0722));
-      const z = fXyzFast((rr * 0.0193 + gg * 0.1192 + bb * 0.9505) / 1.08883);
-      out[0] = (116 * y) - 16;
-      out[1] = 500 * (x - y);
-      out[2] = 200 * (y - z);
-    }
-
-    function rgbToHex(r, g, b) {
-      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
-    }
-
-    // Crisp screen-print halftone dot/line coverage
-    function evalScreenCoverage(x, y, intensity, cellPx, cos, sin, shape) {
-      if (intensity <= 0.02) return 0;
-      if (intensity >= 0.985) return 1;
-
-      const u = (x * cos + y * sin) / cellPx;
-      const v = (-x * sin + y * cos) / cellPx;
-
-      if (shape === 'line') {
-        const dist = Math.abs(u - Math.round(u)) * 2;
-        return dist <= intensity ? 1 : 0;
-      }
-
-      const fu = (u - Math.floor(u)) - 0.5;
-      const fv = (v - Math.floor(v)) - 0.5;
-
-      // Map intensity (0..1) cleanly to dot area so highlights & midtones show crisp screen dots
-      const clampedI = Math.max(0.03, Math.min(0.97, intensity));
-      if (shape === 'ellipse') {
-        const areaScale = Math.sqrt(clampedI / Math.PI) * 1.18;
-        const rx = areaScale * 1.15;
-        const ry = areaScale * 0.85;
-        const val = (fu * fu) / (rx * rx) + (fv * fv) / (ry * ry);
-        return val <= 1 ? 1 : 0;
-      }
-
-      const radius = Math.sqrt(clampedI / Math.PI) * 1.12;
-      return (fu * fu + fv * fv) <= (radius * radius) ? 1 : 0;
-    }
-
-    function autoDetectLayerCount(imgData) {
-      const { width: w, height: h, data } = imgData;
-      const total = w * h;
-      const step = Math.max(1, Math.floor(Math.sqrt(total / 24000)));
-      const lab = new Float32Array(3);
-      const distinctClusters = [];
-      let sumL = 0, sumA = 0, sumB = 0, count = 0, highChromaCount = 0;
-
-      for (let y = 0; y < h; y += step) {
-        for (let x = 0; x < w; x += step) {
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] < 40) continue;
-          rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], lab);
-          const L = lab[0], a = lab[1], b = lab[2];
-          sumL += L; sumA += a; sumB += b; count++;
-          if (Math.sqrt(a * a + b * b) > 22) highChromaCount++;
-
-          let tooClose = false;
-          for (let c = 0; c < distinctClusters.length; c++) {
-            const cl = distinctClusters[c];
-            const dL = L - cl[0], da = a - cl[1], db = b - cl[2];
-            if (Math.sqrt(dL * dL + da * da + db * db) < 16) {
-              tooClose = true;
-              break;
-            }
-          }
-          if (!tooClose && distinctClusters.length < 14) {
-            distinctClusters.push([L, a, b]);
-          }
-        }
-      }
-
-      if (count === 0) return { k: 5, brightQuota: 3, reason: 'Default 5 layer' };
-
-      const meanL = sumL / count, meanA = sumA / count, meanB = sumB / count;
-      let spreadSum = 0;
-      for (let y = 0; y < h; y += step * 2) {
-        for (let x = 0; x < w; x += step * 2) {
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] < 40) continue;
-          rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], lab);
-          const dL = lab[0] - meanL, da = lab[1] - meanA, db = lab[2] - meanB;
-          spreadSum += Math.sqrt(dL * dL + da * da + db * db);
-        }
-      }
-
-      const avgSpread = spreadSum / Math.max(1, Math.floor(count / 4));
-      const chromaRatio = highChromaCount / count;
-      const k = Math.max(2, Math.min(10, Math.round(distinctClusters.length * 0.65 + avgSpread * 0.14 + chromaRatio * 6)));
-      const brightQuota = Math.max(1, Math.min(8, Math.round(2 + chromaRatio * 8 + (avgSpread > 22 ? 2 : 0))));
-
-      return {
-        k,
-        brightQuota,
-        reason: `Auto-deteksi: ${k} layer (variasi warna ${avgSpread.toFixed(1)}, ${distinctClusters.length} zona CIE Lab)`
+      // =========================================================================
+      // STATE & JOB CANCELLATION TOKEN
+      // =========================================================================
+      const state = {
+        width: 1600,
+        height: 1200,
+        mode: 'spot', // 'spot' | 'cmyk'
+        view: 'composite', // 'composite' | 'original' | 'split' | 'grid'
+        fabricBg: 'transparent',
+        isolatedIndex: null,
+        zoom: 0.38,
+        panX: 0,
+        panY: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        origImageData: null,
+        jobId: 0,
+        layers: [] // { id, name, hex, rgb, areaPct, canvas, filmCanvas }
       };
-    }
 
-    function applyAutoDetectedLayers(imgData) {
-      const res = autoDetectLayerCount(imgData);
-      dom.numColors.value = res.k;
-      dom.numColorsVal.textContent = res.k;
-      dom.brightQuota.value = res.brightQuota;
-      dom.brightQuotaVal.textContent = res.brightQuota;
-      dom.autoKBadge.classList.remove('hidden');
-      dom.autoKInfo.textContent = res.reason;
-    }
+      const dom = {
+        btnModeSpot: document.getElementById('btnModeSpot'),
+        btnModeCMYK: document.getElementById('btnModeCMYK'),
+        sec1Title: document.getElementById('sec1Title'),
+        modePill: document.getElementById('modePill'),
+        spotControls: document.getElementById('spotControls'),
+        cmykControls: document.getElementById('cmykControls'),
+        solidThresholdWrap: document.getElementById('solidThresholdWrap'),
+        numColors: document.getElementById('numColors'),
+        numColorsVal: document.getElementById('numColorsVal'),
+        autoKBadge: document.getElementById('autoKBadge'),
+        autoKInfo: document.getElementById('autoKInfo'),
+        btnAutoDetect: document.getElementById('btnAutoDetect'),
+        brightQuota: document.getElementById('brightQuota'),
+        brightQuotaVal: document.getElementById('brightQuotaVal'),
+        kBoost: document.getElementById('kBoost'),
+        kBoostVal: document.getElementById('kBoostVal'),
+        inkGate: document.getElementById('inkGate'),
+        inkGateVal: document.getElementById('inkGateVal'),
+        rasterMode: document.getElementById('rasterMode'),
+        lpi: document.getElementById('lpi'),
+        lpiVal: document.getElementById('lpiVal'),
+        angle: document.getElementById('angle'),
+        angleVal: document.getElementById('angleVal'),
+        angleLabel: document.getElementById('angleLabel'),
+        dotShape: document.getElementById('dotShape'),
+        dpi: document.getElementById('dpi'),
+        dpiVal: document.getElementById('dpiVal'),
+        solidDelta: document.getElementById('solidDelta'),
+        solidDeltaVal: document.getElementById('solidDeltaVal'),
+        dimBadge: document.getElementById('dimBadge'),
+        btnSample: document.getElementById('btnSample'),
+        fileInput: document.getElementById('fileInput'),
+        btnProcess: document.getElementById('btnProcess'),
+        stage: document.getElementById('stage'),
+        stageInner: document.getElementById('stageInner'),
+        displayCanvas: document.getElementById('displayCanvas'),
+        statusPill: document.getElementById('statusPill'),
+        statusText: document.getElementById('statusText'),
+        statusPct: document.getElementById('statusPct'),
+        statusBar: document.getElementById('statusBar'),
+        toastBox: document.getElementById('toastBox'),
+        toastText: document.getElementById('toastText'),
+        paletteStrip: document.getElementById('paletteStrip'),
+        btnClearIsolate: document.getElementById('btnClearIsolate'),
+        zoomLabel: document.getElementById('zoomLabel'),
+        btnTxt: document.getElementById('btnTxt'),
+        btnPsd: document.getElementById('btnPsd'),
+        btnZip: document.getElementById('btnZip')
+      };
 
-    // 5 gradient pastel flowers + soft leaves (1600x1200) matching reference
-    function createGradientFlowerSample(w = 1600, h = 1200) {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
+      const displayCtx = dom.displayCanvas.getContext('2d');
+      let toastTimer = null;
 
-      ctx.fillStyle = '#F6F1E7';
-      ctx.fillRect(0, 0, w, h);
-
-      function drawSoftLeaf(cx, cy, rx, ry, rot, colA, colB) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        const grad = ctx.createLinearGradient(-rx, -ry, rx, ry);
-        grad.addColorStop(0, colA);
-        grad.addColorStop(1, colB);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      function showToast(msg) {
+        dom.toastText.textContent = msg;
+        dom.toastBox.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toastBox.classList.add('hidden');
+        }, 3200);
       }
 
-      drawSoftLeaf(740, 560, 92, 34, -0.55, 'rgba(182, 185, 214, 0.85)', 'rgba(235, 198, 186, 0.75)');
-      drawSoftLeaf(915, 650, 96, 36, 0.62, 'rgba(235, 195, 182, 0.85)', 'rgba(188, 188, 214, 0.75)');
-
-      const flowers = [
-        { x: 520, y: 530, outerR: 158, innerR: 48, petals: 6, c1: '#F3D7CE', c2: '#DF9B8E', center: '#C7897E' },
-        { x: 1080, y: 535, outerR: 165, innerR: 50, petals: 6, c1: '#F6DDD3', c2: '#E2A695', center: '#C98C80' },
-        { x: 470, y: 920, outerR: 132, innerR: 38, petals: 6, c1: '#F5DDD4', c2: '#DFAC9B', center: '#C38A7F' },
-        { x: 865, y: 860, outerR: 185, innerR: 54, petals: 6, c1: '#F4D4C9', c2: '#DA9587', center: '#BE7F75' },
-        { x: 1185, y: 935, outerR: 138, innerR: 40, petals: 6, c1: '#E6E2F2', c2: '#B6B1D1', center: '#9993B8' }
-      ];
-
-      for (const fl of flowers) {
-        for (let p = 0; p < fl.petals; p++) {
-          const ang = (p * Math.PI * 2) / fl.petals - Math.PI / 2;
-          const px = fl.x + Math.cos(ang) * (fl.outerR * 0.56);
-          const py = fl.y + Math.sin(ang) * (fl.outerR * 0.56);
-
-          const grad = ctx.createRadialGradient(fl.x, fl.y, fl.innerR * 0.4, px, py, fl.outerR * 0.72);
-          grad.addColorStop(0, fl.c1);
-          grad.addColorStop(0.65, fl.c2);
-          grad.addColorStop(1, fl.c1);
-
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate(ang);
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, fl.outerR * 0.56, fl.outerR * 0.34, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        const cGrad = ctx.createRadialGradient(fl.x - 8, fl.y - 8, 4, fl.x, fl.y, fl.innerR);
-        cGrad.addColorStop(0, fl.center);
-        cGrad.addColorStop(1, fl.c2);
-        ctx.fillStyle = cGrad;
-        ctx.beginPath();
-        ctx.arc(fl.x, fl.y, fl.innerR * 0.78, 0, Math.PI * 2);
-        ctx.fill();
+      // =========================================================================
+      // FAST RGB -> CIE LAB LOOKUP TABLES
+      // =========================================================================
+      const SRGB_TO_LIN = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const v = i / 255;
+        SRGB_TO_LIN[i] = v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92;
       }
 
-      return ctx.getImageData(0, 0, w, h);
-    }
+      const XYZ_F_LUT = new Float32Array(4096);
+      for (let i = 0; i < 4096; i++) {
+        const t = i / 4095;
+        XYZ_F_LUT[i] = t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116);
+      }
 
-    function updateProgress(pct, label) {
-      dom.statusPill.classList.remove('hidden');
-      if (label) dom.statusText.textContent = label;
-      dom.statusPct.textContent = `${pct}%`;
-      dom.statusBar.style.width = `${pct}%`;
-    }
+      function fXyzFast(t) {
+        if (t <= 0) return 16 / 116;
+        if (t >= 1) return Math.cbrt(t);
+        return XYZ_F_LUT[(t * 4095) | 0];
+      }
 
-    function nextFrame() {
-      return new Promise(resolve => requestAnimationFrame(resolve));
-    }
+      function rgbToLabFast(r, g, b, out) {
+        const rr = SRGB_TO_LIN[r];
+        const gg = SRGB_TO_LIN[g];
+        const bb = SRGB_TO_LIN[b];
 
-    async function runSeparation() {
-      if (!state.origImageData) return;
-      const myJob = ++state.jobId;
-      const { width: w, height: h, data } = state.origImageData;
-      const totalPixels = w * h;
-      const mpLabel = (totalPixels / 1e6).toFixed(1);
+        const x = fXyzFast((rr * 0.4124 + gg * 0.3576 + bb * 0.1805) / 0.95047);
+        const y = fXyzFast((rr * 0.2126 + gg * 0.7152 + bb * 0.0722));
+        const z = fXyzFast((rr * 0.0193 + gg * 0.1192 + bb * 0.9505) / 1.08883);
 
-      updateProgress(1, `Menyiapkan ${mpLabel} MP...`);
-      await nextFrame();
-      if (myJob !== state.jobId) return;
+        out[0] = (116 * y) - 16;
+        out[1] = 500 * (x - y);
+        out[2] = 200 * (y - z);
+      }
 
-      const rasterMode = dom.rasterMode.value;
-      const lpi = parseFloat(dom.lpi.value);
-      const baseAngle = parseFloat(dom.angle.value);
-      const shape = dom.dotShape.value;
-      const dpi = parseFloat(dom.dpi.value);
-      const solidDelta = parseFloat(dom.solidDelta.value);
+      function rgbToHex(r, g, b) {
+        return '#' + [r, g, b]
+          .map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+          .join('')
+          .toUpperCase();
+      }
 
-      // Screen cell size in pixels (scaled so halftone is clearly visible on screen & print)
-      const cellPx = Math.max(6, (dpi / lpi) * 1.45);
-      const rowsPerChunk = Math.max(16, Math.min(h, Math.floor(1200000 / Math.max(1, w))));
+      // =========================================================================
+      // AUTO-DETECT OPTIMAL LAYER COUNT (2 - 10 LAYERS) ON IMAGE UPLOAD
+      // =========================================================================
+      function autoDetectLayerCount(imgData) {
+        const { width: w, height: h, data } = imgData;
+        const total = w * h;
+        const step = Math.max(1, Math.floor(Math.sqrt(total / 24000)));
+        const lab = new Float32Array(3);
 
-      if (state.mode === 'cmyk') {
-        const kBoost = parseFloat(dom.kBoost.value);
-        const inkGate = parseFloat(dom.inkGate.value) / 100;
-        const gcrFactor = kBoost / 100;
-
-        const channels = [
-          { id: 'C', name: 'Cyan (Raster)', rgb: [0, 168, 232], angle: 15 },
-          { id: 'M', name: 'Magenta (Raster)', rgb: [230, 0, 126], angle: 75 },
-          { id: 'Y', name: 'Yellow (Raster)', rgb: [255, 235, 0], angle: 0 },
-          { id: 'K', name: 'Black (Raster)', rgb: [24, 23, 21], angle: 45 }
-        ].map(ch => {
-          const rad = (ch.angle * Math.PI) / 180;
-          const colCanvas = document.createElement('canvas');
-          colCanvas.width = w; colCanvas.height = h;
-          const filmCanvas = document.createElement('canvas');
-          filmCanvas.width = w; filmCanvas.height = h;
-          const colCtx = colCanvas.getContext('2d');
-          const filmCtx = filmCanvas.getContext('2d');
-          return {
-            ...ch,
-            cos: Math.cos(rad),
-            sin: Math.sin(rad),
-            hex: rgbToHex(...ch.rgb),
-            colCtx,
-            filmCtx,
-            colImg: colCtx.createImageData(w, h),
-            filmImg: filmCtx.createImageData(w, h),
-            count: 0
-          };
-        });
-
-        const cmykVals = new Float32Array(4);
-
-        for (let yStart = 0; yStart < h; yStart += rowsPerChunk) {
-          if (myJob !== state.jobId) return;
-          const yEnd = Math.min(h, yStart + rowsPerChunk);
-
-          for (let y = yStart; y < yEnd; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = (y * w + x) * 4;
-              const a = data[idx + 3] / 255;
-              if (a <= 0.01) {
-                for (let c = 0; c < 4; c++) {
-                  const fData = channels[c].filmImg.data;
-                  fData[idx] = 255; fData[idx + 1] = 255; fData[idx + 2] = 255; fData[idx + 3] = 255;
-                }
-                continue;
-              }
-
-              const rn = data[idx] / 255;
-              const gn = data[idx + 1] / 255;
-              const bn = data[idx + 2] / 255;
-              const maxC = rn > gn ? (rn > bn ? rn : bn) : (gn > bn ? gn : bn);
-              const rawK = 1 - maxC;
-
-              const effK = rawK > 0.05 ? Math.min(1, rawK * (0.25 + gcrFactor * 0.75)) : 0;
-              const denom = Math.max(0.0001, 1 - effK);
-
-              let cVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - rn - effK) / denom));
-              let mVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - gn - effK) / denom));
-              let yVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - bn - effK) / denom));
-
-              if (yVal < Math.max(0.14, inkGate)) yVal = 0;
-              if (cVal < inkGate) cVal = 0;
-              if (mVal < inkGate) mVal = 0;
-              const kVal = effK < inkGate ? 0 : effK;
-
-              cmykVals[0] = cVal;
-              cmykVals[1] = mVal;
-              cmykVals[2] = yVal;
-              cmykVals[3] = kVal;
-
-              for (let c = 0; c < 4; c++) {
-                const ch = channels[c];
-                const rawVal = cmykVals[c] * a;
-                let inkVal = rawVal;
-
-                if (rawVal <= 0.01) {
-                  inkVal = 0;
-                } else if (rasterMode !== 'none') {
-                  const hit = evalScreenCoverage(x, y, rawVal, cellPx, ch.cos, ch.sin, shape);
-                  inkVal = hit > 0 ? Math.min(1, Math.max(0.45, rawVal)) : 0;
-                }
-
-                if (inkVal > 0.02) ch.count++;
-
-                const cData = ch.colImg.data;
-                cData[idx] = ch.rgb[0];
-                cData[idx + 1] = ch.rgb[1];
-                cData[idx + 2] = ch.rgb[2];
-                cData[idx + 3] = (inkVal * 255) | 0;
-
-                const filmTone = ((1 - inkVal) * 255) | 0;
-                const fData = ch.filmImg.data;
-                fData[idx] = filmTone;
-                fData[idx + 1] = filmTone;
-                fData[idx + 2] = filmTone;
-                fData[idx + 3] = 255;
-              }
-            }
-          }
-
-          const pct = Math.min(99, Math.round((yEnd / h) * 100));
-          updateProgress(pct, `Raster CMYK (${mpLabel} MP)...`);
-          await nextFrame();
-        }
-
-        if (myJob !== state.jobId) return;
-        state.layers = channels.map(ch => {
-          ch.colCtx.putImageData(ch.colImg, 0, 0);
-          ch.filmCtx.putImageData(ch.filmImg, 0, 0);
-          return {
-            id: ch.id,
-            name: ch.name,
-            hex: ch.hex,
-            rgb: ch.rgb,
-            areaPct: ((ch.count / totalPixels) * 100).toFixed(1),
-            canvas: ch.colCtx.canvas,
-            filmCanvas: ch.filmCtx.canvas
-          };
-        });
-      } else {
-        // SPOT COLOR MODE (CIE LAB + CRISP HALFTONE SCREEN)
-        const kCount = parseInt(dom.numColors.value, 10);
-        const brightQuota = parseInt(dom.brightQuota.value, 10);
-
-        const step = Math.max(1, Math.floor(Math.sqrt(totalPixels / 32000)));
-        const samples = [];
-        const brightSamples = [];
-        const tmpLab = new Float32Array(3);
+        const distinctClusters = [];
+        let sumL = 0, sumA = 0, sumB = 0, count = 0;
+        let highChromaCount = 0;
 
         for (let y = 0; y < h; y += step) {
           for (let x = 0; x < w; x += step) {
             const idx = (y * w + x) * 4;
             if (data[idx + 3] < 40) continue;
-            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-            rgbToLabFast(r, g, b, tmpLab);
-            const chroma = Math.sqrt(tmpLab[1] * tmpLab[1] + tmpLab[2] * tmpLab[2]);
-            const item = { rgb: [r, g, b], L: tmpLab[0], a: tmpLab[1], b: tmpLab[2], chroma };
-            samples.push(item);
-            if (chroma > 14 && tmpLab[0] > 45) brightSamples.push(item);
-          }
-        }
+            rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], lab);
+            const L = lab[0], a = lab[1], b = lab[2];
+            sumL += L; sumA += a; sumB += b; count++;
 
-        const centroids = [];
-        const seedPool = brightSamples.length > 0 ? brightSamples : samples;
-        const brightSeeds = Math.min(brightQuota, Math.max(1, Math.floor(kCount * 0.6)));
+            const chroma = Math.sqrt(a * a + b * b);
+            if (chroma > 22) highChromaCount++;
 
-        for (let i = 0; i < kCount; i++) {
-          const pool = i < brightSeeds && seedPool.length > 0 ? seedPool : samples;
-          const pick = pool[Math.floor((i * pool.length) / Math.max(1, kCount))];
-          centroids.push(pick ? [pick.L, pick.a, pick.b] : [70, 0, 0]);
-        }
-
-        for (let iter = 0; iter < 7; iter++) {
-          const sums = centroids.map(() => [0, 0, 0, 0]);
-          for (let i = 0; i < samples.length; i++) {
-            const s = samples[i];
-            let bestIdx = 0;
-            let bestDist = Infinity;
-            for (let c = 0; c < kCount; c++) {
-              const dL = s.L - centroids[c][0];
-              const da = s.a - centroids[c][1];
-              const db = s.b - centroids[c][2];
-              const d2 = dL * dL + da * da + db * db;
-              if (d2 < bestDist) { bestDist = d2; bestIdx = c; }
+            let tooClose = false;
+            for (let c = 0; c < distinctClusters.length; c++) {
+              const cl = distinctClusters[c];
+              const dL = L - cl[0], da = a - cl[1], db = b - cl[2];
+              if (Math.sqrt(dL * dL + da * da + db * db) < 16) {
+                tooClose = true;
+                break;
+              }
             }
-            const weight = 1 + (s.chroma / 55) * (brightQuota / 5);
-            sums[bestIdx][0] += s.L * weight;
-            sums[bestIdx][1] += s.a * weight;
-            sums[bestIdx][2] += s.b * weight;
-            sums[bestIdx][3] += weight;
-          }
-          for (let c = 0; c < kCount; c++) {
-            if (sums[c][3] > 0.001) {
-              centroids[c][0] = sums[c][0] / sums[c][3];
-              centroids[c][1] = sums[c][1] / sums[c][3];
-              centroids[c][2] = sums[c][2] / sums[c][3];
+            if (!tooClose && distinctClusters.length < 14) {
+              distinctClusters.push([L, a, b]);
             }
           }
         }
 
-        const paletteRgb = centroids.map(cent => {
-          let bestRgb = [180, 180, 180];
-          let bestD2 = Infinity;
-          for (let i = 0; i < samples.length; i++) {
-            const s = samples[i];
-            const dL = s.L - cent[0];
-            const da = s.a - cent[1];
-            const db = s.b - cent[2];
-            const d2 = dL * dL + da * da + db * db;
-            if (d2 < bestD2) { bestD2 = d2; bestRgb = s.rgb; }
-          }
-          return bestRgb;
-        });
-
-        const swatchObjs = paletteRgb.map((rgb, idx) => {
-          const ang = ((baseAngle + idx * 15) % 90) * (Math.PI / 180);
-          const colCanvas = document.createElement('canvas');
-          colCanvas.width = w; colCanvas.height = h;
-          const filmCanvas = document.createElement('canvas');
-          filmCanvas.width = w; filmCanvas.height = h;
-          const colCtx = colCanvas.getContext('2d');
-          const filmCtx = filmCanvas.getContext('2d');
-          return {
-            id: String(idx + 1).padStart(2, '0'),
-            name: `Warna ${String(idx + 1).padStart(2, '0')}`,
-            rgb,
-            L: centroids[idx][0],
-            a: centroids[idx][1],
-            b: centroids[idx][2],
-            hex: rgbToHex(...rgb),
-            cos: Math.cos(ang),
-            sin: Math.sin(ang),
-            colCtx,
-            filmCtx,
-            colImg: colCtx.createImageData(w, h),
-            filmImg: filmCtx.createImageData(w, h),
-            count: 0
-          };
-        });
-
-        const invTwoSigma2 = 1 / (2 * 22 * 22);
-        const solidDelta2 = solidDelta * solidDelta;
-        const solidNoneDelta2 = (solidDelta * 3.0) * (solidDelta * 3.0);
-        const weights = new Float32Array(kCount);
-        const dist2Arr = new Float32Array(kCount);
-
-        for (let yStart = 0; yStart < h; yStart += rowsPerChunk) {
-          if (myJob !== state.jobId) return;
-          const yEnd = Math.min(h, yStart + rowsPerChunk);
-
-          for (let y = yStart; y < yEnd; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = (y * w + x) * 4;
-              const alpha = data[idx + 3] / 255;
-              if (alpha <= 0.01) {
-                for (let c = 0; c < kCount; c++) {
-                  const fData = swatchObjs[c].filmImg.data;
-                  fData[idx] = 255; fData[idx + 1] = 255; fData[idx + 2] = 255; fData[idx + 3] = 255;
-                }
-                continue;
-              }
-
-              rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], tmpLab);
-              const pL = tmpLab[0], pa = tmpLab[1], pb = tmpLab[2];
-
-              let sumW = 0;
-              let maxW = -1;
-              let dominantIdx = 0;
-
-              for (let c = 0; c < kCount; c++) {
-                const sw = swatchObjs[c];
-                const dL = pL - sw.L;
-                const da = pa - sw.a;
-                const db = pb - sw.b;
-                const d2 = dL * dL + da * da + db * db;
-                dist2Arr[c] = d2;
-                const wt = Math.exp(-d2 * invTwoSigma2);
-                weights[c] = wt;
-                sumW += wt;
-                if (wt > maxW) { maxW = wt; dominantIdx = c; }
-              }
-
-              swatchObjs[dominantIdx].count++;
-              const invSumW = sumW > 0 ? (alpha / sumW) : 0;
-
-              for (let c = 0; c < kCount; c++) {
-                const sw = swatchObjs[c];
-                let strength = weights[c] * invSumW;
-
-                if (rasterMode === 'none') {
-                  strength = dist2Arr[c] < solidNoneDelta2 ? strength : 0;
-                } else if (rasterMode === 'gradient_only' && dist2Arr[c] < solidDelta2) {
-                  strength = c === dominantIdx ? alpha : 0;
-                } else if (strength > 0.03) {
-                  const hit = evalScreenCoverage(x, y, strength, cellPx, sw.cos, sw.sin, shape);
-                  strength = hit > 0 ? Math.min(1, Math.max(0.42, strength)) : 0;
-                } else {
-                  strength = 0;
-                }
-
-                const clamped = strength > 1 ? 1 : strength;
-                const cData = sw.colImg.data;
-                cData[idx] = sw.rgb[0];
-                cData[idx + 1] = sw.rgb[1];
-                cData[idx + 2] = sw.rgb[2];
-                cData[idx + 3] = (clamped * 255) | 0;
-
-                const filmTone = ((1 - clamped) * 255) | 0;
-                const fData = sw.filmImg.data;
-                fData[idx] = filmTone;
-                fData[idx + 1] = filmTone;
-                fData[idx + 2] = filmTone;
-                fData[idx + 3] = 255;
-              }
-            }
-          }
-
-          const pct = Math.min(99, Math.round((yEnd / h) * 100));
-          updateProgress(pct, `Separasi ${kCount} warna (${mpLabel} MP)...`);
-          await nextFrame();
+        if (count === 0) {
+          return { k: 5, brightQuota: 3, reason: 'Default 5 layer' };
         }
 
-        if (myJob !== state.jobId) return;
-        state.layers = swatchObjs.map(sw => {
-          sw.colCtx.putImageData(sw.colImg, 0, 0);
-          sw.filmCtx.putImageData(sw.filmImg, 0, 0);
-          return {
-            id: sw.id,
-            name: sw.name,
-            hex: sw.hex,
-            rgb: sw.rgb,
-            areaPct: ((sw.count / totalPixels) * 100).toFixed(1),
-            canvas: sw.colCtx.canvas,
-            filmCanvas: sw.filmCtx.canvas
-          };
-        });
+        const meanL = sumL / count;
+        const meanA = sumA / count;
+        const meanB = sumB / count;
+
+        let spreadSum = 0;
+        for (let y = 0; y < h; y += step * 2) {
+          for (let x = 0; x < w; x += step * 2) {
+            const idx = (y * w + x) * 4;
+            if (data[idx + 3] < 40) continue;
+            rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], lab);
+            const dL = lab[0] - meanL, da = lab[1] - meanA, db = lab[2] - meanB;
+            spreadSum += Math.sqrt(dL * dL + da * da + db * db);
+          }
+        }
+
+        const sampledSpread = Math.max(1, Math.floor(count / 4));
+        const avgSpread = spreadSum / sampledSpread;
+        const chromaRatio = highChromaCount / count;
+
+        const rawScore = Math.round(
+          distinctClusters.length * 0.65 +
+          avgSpread * 0.14 +
+          chromaRatio * 6
+        );
+        const k = Math.max(2, Math.min(10, rawScore));
+        const suggestedBright = Math.max(
+          1,
+          Math.min(8, Math.round(2 + chromaRatio * 8 + (avgSpread > 22 ? 2 : 0)))
+        );
+
+        return {
+          k,
+          brightQuota: suggestedBright,
+          reason: `Auto-deteksi: ${k} layer (variasi ${avgSpread.toFixed(1)}, ${distinctClusters.length} zona Lab)`
+        };
       }
 
-      if (state.isolatedIndex !== null && state.isolatedIndex >= state.layers.length) {
-        state.isolatedIndex = null;
-      }
-      renderPaletteStrip();
-      renderDisplayCanvas();
-      dom.statusPill.classList.add('hidden');
-    }
-
-    function renderPaletteStrip() {
-      dom.paletteStrip.innerHTML = '';
-      dom.btnClearIsolate.classList.toggle('hidden', state.isolatedIndex === null);
-
-      state.layers.forEach((layer, idx) => {
-        const active = state.isolatedIndex === idx;
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border text-left transition ${
-          active
-            ? 'bg-[#181715] text-[#FAF8F4] border-[#181715]'
-            : 'bg-[#FAF8F4] text-[#181715] border-[#DDD6CA] hover:border-[#181715]/50'
-        }`;
-        chip.innerHTML = `
-          <span class="w-5 h-5 rounded-lg border border-black/15 shrink-0" style="background:${layer.hex}"></span>
-          <span class="leading-tight">
-            <span class="block text-[11px] font-mono-code font-semibold">${layer.id} · ${layer.hex}</span>
-            <span class="block text-[10px] ${active ? 'text-[#D6CFC4]' : 'text-[#66615A]'}">${layer.areaPct}% area</span>
-          </span>
-        `;
-        chip.addEventListener('click', () => {
-          state.isolatedIndex = state.isolatedIndex === idx ? null : idx;
-          renderPaletteStrip();
-          renderDisplayCanvas();
-        });
-        dom.paletteStrip.appendChild(chip);
-      });
-    }
-
-    function renderDisplayCanvas() {
-      const { width: w, height: h, view, fabricBg, isolatedIndex, layers } = state;
-
-      if (view === 'grid') {
-        const cols = Math.min(3, Math.max(1, layers.length));
-        const rows = Math.ceil(Math.max(1, layers.length) / cols);
-        dom.displayCanvas.width = w * cols;
-        dom.displayCanvas.height = h * rows;
-      } else {
-        dom.displayCanvas.width = w;
-        dom.displayCanvas.height = h;
+      function applyAutoDetectedLayers(imgData) {
+        const res = autoDetectLayerCount(imgData);
+        dom.numColors.value = String(res.k);
+        dom.numColorsVal.textContent = String(res.k);
+        dom.brightQuota.value = String(res.brightQuota);
+        dom.brightQuotaVal.textContent = String(res.brightQuota);
+        dom.autoKBadge.classList.remove('hidden');
+        dom.autoKInfo.textContent = res.reason;
       }
 
-      const ctx = displayCtx;
-      ctx.clearRect(0, 0, dom.displayCanvas.width, dom.displayCanvas.height);
+      // =========================================================================
+      // SAMPLE GENERATOR: 5 GRADIENT PASTEL FLOWERS + SOFT PETAL LEAVES (1600x1200)
+      // =========================================================================
+      function createGradientFlowerSample(w = 1600, h = 1200) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
 
-      if (view === 'grid') {
-        const cols = Math.min(3, Math.max(1, layers.length));
-        layers.forEach((layer, i) => {
-          const gx = (i % cols) * w;
-          const gy = Math.floor(i / cols) * h;
-          ctx.fillStyle = fabricBg !== 'transparent' ? fabricBg : '#FAF8F4';
-          ctx.fillRect(gx, gy, w, h);
-          ctx.drawImage(layer.canvas, gx, gy);
-          ctx.fillStyle = 'rgba(24,23,21,0.78)';
-          ctx.fillRect(gx + 18, gy + 18, 280, 44);
-          ctx.fillStyle = '#FAF8F4';
-          ctx.font = '600 22px "JetBrains Mono", monospace';
-          ctx.fillText(`${layer.id} ${layer.hex} (${layer.areaPct}%)`, gx + 30, gy + 47);
-        });
-        applyZoomPan();
-        return;
-      }
-
-      if (fabricBg !== 'transparent') {
-        ctx.fillStyle = fabricBg;
+        ctx.fillStyle = '#F6F1E7';
         ctx.fillRect(0, 0, w, h);
-      }
 
-      if (view === 'original' && state.origImageData) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
-        ctx.drawImage(tmp, 0, 0);
-        applyZoomPan();
-        return;
-      }
-
-      layers.forEach((layer, idx) => {
-        if (isolatedIndex !== null && isolatedIndex !== idx) return;
-        ctx.drawImage(layer.canvas, 0, 0);
-      });
-
-      if (view === 'split' && state.origImageData) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
-        const halfW = Math.floor(w / 2);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, halfW, h);
-        ctx.clip();
-        ctx.drawImage(tmp, 0, 0);
-        ctx.restore();
-
-        ctx.strokeStyle = '#181715';
-        ctx.lineWidth = Math.max(4, Math.round(w / 400));
-        ctx.beginPath();
-        ctx.moveTo(halfW, 0);
-        ctx.lineTo(halfW, h);
-        ctx.stroke();
-      }
-
-      applyZoomPan();
-    }
-
-    function applyZoomPan() {
-      dom.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
-      dom.stageInner.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
-    }
-
-    function fitToStage() {
-      const stageRect = dom.stage.getBoundingClientRect();
-      const pad = 36;
-      const scaleX = (stageRect.width - pad) / dom.displayCanvas.width;
-      const scaleY = (stageRect.height - pad) / dom.displayCanvas.height;
-      state.zoom = Math.max(0.02, Math.min(2, Math.min(scaleX, scaleY)));
-      const scaledW = dom.displayCanvas.width * state.zoom;
-      const scaledH = dom.displayCanvas.height * state.zoom;
-      state.panX = Math.max(12, (stageRect.width - scaledW) / 2);
-      state.panY = Math.max(12, (stageRect.height - scaledH) / 2);
-      applyZoomPan();
-    }
-
-    function downloadFile(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
-    dom.btnTxt.addEventListener('click', () => {
-      const lines = [
-        'PISAH WARNA v2 — DAFTAR SEPARASI & RASTER',
-        `Mode: ${state.mode.toUpperCase()}`,
-        `Ukuran: ${state.width} x ${state.height} px`,
-        `LPI: ${dom.lpi.value} | Bentuk: ${dom.dotShape.value} | DPI: ${dom.dpi.value}`,
-        '----------------------------------------',
-        ...state.layers.map(l => `${l.id} | ${l.name} | HEX: ${l.hex} | Area: ${l.areaPct}%`)
-      ];
-      downloadFile(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'daftar_warna.txt');
-    });
-
-    dom.btnZip.addEventListener('click', async () => {
-      if (typeof JSZip === 'undefined') return alert('JSZip belum termuat.');
-      updateProgress(15, 'Mengemas file ZIP...');
-      await nextFrame();
-      const zip = new JSZip();
-      for (const layer of state.layers) {
-        const pngDataUrl = layer.canvas.toDataURL('image/png');
-        const filmDataUrl = layer.filmCanvas.toDataURL('image/png');
-        zip.file(`warna/${layer.id}_${layer.hex.replace('#', '')}.png`, pngDataUrl.split(',')[1], { base64: true });
-        zip.file(`film_afdruk/${layer.id}_film_bw.png`, filmDataUrl.split(',')[1], { base64: true });
-      }
-      const blob = await zip.generateAsync({ type: 'blob' });
-      dom.statusPill.classList.add('hidden');
-      downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.zip`);
-    });
-
-    function buildLayeredPsdBlob(w, h, layers) {
-      const chunks = [];
-      const pushU16 = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, false); chunks.push(b); };
-      const pushU32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, false); chunks.push(b); };
-      const pushStr = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); chunks.push(b); };
-
-      pushStr('8BPS');
-      pushU16(1);
-      chunks.push(new Uint8Array(6));
-      pushU16(4);
-      pushU32(h);
-      pushU32(w);
-      pushU16(8);
-      pushU16(3);
-      pushU32(0);
-      pushU32(0);
-
-      const layerRecords = [];
-      const channelImageBlocks = [];
-
-      for (const layer of layers) {
-        const imgData = layer.canvas.getContext('2d').getImageData(0, 0, w, h).data;
-        const rPlane = new Uint8Array(w * h);
-        const gPlane = new Uint8Array(w * h);
-        const bPlane = new Uint8Array(w * h);
-        const aPlane = new Uint8Array(w * h);
-
-        for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-          rPlane[p] = imgData[i];
-          gPlane[p] = imgData[i + 1];
-          bPlane[p] = imgData[i + 2];
-          aPlane[p] = imgData[i + 3];
+        function drawSoftLeaf(cx, cy, rx, ry, rot, colA, colB) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          const grad = ctx.createLinearGradient(-rx, -ry, rx, ry);
+          grad.addColorStop(0, colA);
+          grad.addColorStop(1, colB);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
-        const planes = [
-          { id: 0, data: rPlane },
-          { id: 1, data: gPlane },
-          { id: 2, data: bPlane },
-          { id: -1, data: aPlane }
+        drawSoftLeaf(740, 560, 92, 34, -0.55, 'rgba(182, 185, 214, 0.85)', 'rgba(235, 198, 186, 0.75)');
+        drawSoftLeaf(915, 650, 96, 36, 0.62, 'rgba(235, 195, 182, 0.85)', 'rgba(188, 188, 214, 0.75)');
+
+        const flowers = [
+          { x: 520, y: 530, outerR: 158, innerR: 48, petals: 6, c1: '#F3D7CE', c2: '#DF9B8E', center: '#C7897E' },
+          { x: 1080, y: 535, outerR: 165, innerR: 50, petals: 6, c1: '#F6DDD3', c2: '#E2A695', center: '#C98C80' },
+          { x: 470, y: 920, outerR: 132, innerR: 38, petals: 6, c1: '#F5DDD4', c2: '#DFAC9B', center: '#C38A7F' },
+          { x: 865, y: 860, outerR: 185, innerR: 54, petals: 6, c1: '#F4D4C9', c2: '#DA9587', center: '#BE7F75' },
+          { x: 1185, y: 935, outerR: 138, innerR: 40, petals: 6, c1: '#E6E2F2', c2: '#B6B1D1', center: '#9993B8' }
         ];
 
-        const recParts = [];
-        const rBuf = new Uint8Array(16);
-        const dv = new DataView(rBuf.buffer);
-        dv.setInt32(0, 0, false);
-        dv.setInt32(4, 0, false);
-        dv.setInt32(8, h, false);
-        dv.setInt32(12, w, false);
-        recParts.push(rBuf);
+        for (const fl of flowers) {
+          for (let p = 0; p < fl.petals; p++) {
+            const ang = (p * Math.PI * 2) / fl.petals - Math.PI / 2;
+            const px = fl.x + Math.cos(ang) * (fl.outerR * 0.56);
+            const py = fl.y + Math.sin(ang) * (fl.outerR * 0.56);
 
-        const chHdr = new Uint8Array(24);
-        const chDv = new DataView(chHdr.buffer);
-        chDv.setUint16(0, 4, false);
-        const planeByteLen = 2 + w * h;
-        const ids = [0, 1, 2, -1];
-        for (let c = 0; c < 4; c++) {
-          chDv.setInt16(2 + c * 6, ids[c], false);
-          chDv.setUint32(4 + c * 6, planeByteLen, false);
+            const grad = ctx.createRadialGradient(fl.x, fl.y, fl.innerR * 0.4, px, py, fl.outerR * 0.72);
+            grad.addColorStop(0, fl.c1);
+            grad.addColorStop(0.65, fl.c2);
+            grad.addColorStop(1, fl.c1);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, fl.outerR * 0.56, fl.outerR * 0.34, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const cGrad = ctx.createRadialGradient(fl.x - 8, fl.y - 8, 4, fl.x, fl.y, fl.innerR);
+          cGrad.addColorStop(0, fl.center);
+          cGrad.addColorStop(1, fl.c2);
+          ctx.fillStyle = cGrad;
+          ctx.beginPath();
+          ctx.arc(fl.x, fl.y, fl.innerR * 0.78, 0, Math.PI * 2);
+          ctx.fill();
         }
-        recParts.push(chHdr);
 
-        const blend = new Uint8Array(12);
-        blend.set([56, 66, 73, 77], 0);
-        blend.set([110, 111, 114, 109], 4);
-        blend[8] = 255;
-        recParts.push(blend);
-
-        const title = `${layer.id} ${layer.hex}`;
-        const nameBytes = new Uint8Array(1 + title.length);
-        nameBytes[0] = Math.min(255, title.length);
-        for (let i = 0; i < nameBytes[0]; i++) nameBytes[1 + i] = title.charCodeAt(i);
-        const paddedNameLen = Math.ceil((nameBytes.length + 3) / 4) * 4;
-        const extraBlock = new Uint8Array(4 + paddedNameLen);
-        new DataView(extraBlock.buffer).setUint32(0, paddedNameLen, false);
-        extraBlock.set(nameBytes, 4);
-        recParts.push(extraBlock);
-
-        layerRecords.push(recParts);
-
-        for (const pl of planes) {
-          const chData = new Uint8Array(2 + w * h);
-          new DataView(chData.buffer).setUint16(0, 0, false);
-          chData.set(pl.data, 2);
-          channelImageBlocks.push(chData);
-        }
+        return ctx.getImageData(0, 0, w, h);
       }
 
-      const flatRecords = layerRecords.flat();
-      const recordsSize = flatRecords.reduce((acc, b) => acc + b.length, 0);
-      const channelsSize = channelImageBlocks.reduce((acc, b) => acc + b.length, 0);
-
-      const countBytes = new Uint8Array(2);
-      new DataView(countBytes.buffer).setInt16(0, layers.length, false);
-      const rawLayerInfoLen = countBytes.length + recordsSize + channelsSize;
-      const paddedLayerInfoLen = Math.ceil(rawLayerInfoLen / 2) * 2;
-      const padExtra = paddedLayerInfoLen - rawLayerInfoLen;
-
-      pushU32(4 + paddedLayerInfoLen);
-      pushU32(paddedLayerInfoLen);
-      chunks.push(countBytes, ...flatRecords, ...channelImageBlocks);
-      if (padExtra > 0) chunks.push(new Uint8Array(padExtra));
-
-      const compCanvas = document.createElement('canvas');
-      compCanvas.width = w; compCanvas.height = h;
-      const compCtx = compCanvas.getContext('2d');
-      layers.forEach(l => compCtx.drawImage(l.canvas, 0, 0));
-      const compData = compCtx.getImageData(0, 0, w, h).data;
-
-      pushU16(0);
-      for (let chIdx = 0; chIdx < 4; chIdx++) {
-        const plane = new Uint8Array(w * h);
-        for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-          plane[p] = compData[i + chIdx];
-        }
-        chunks.push(plane);
+      // =========================================================================
+      // ASYNC CHUNKED SEPARATION ENGINE (SPOT CIE LAB + ACCURATE CMYK RASTER)
+      // =========================================================================
+      function updateProgress(pct, label) {
+        dom.statusPill.classList.remove('hidden');
+        if (label) dom.statusText.textContent = label;
+        dom.statusPct.textContent = `${pct}%`;
+        dom.statusBar.style.width = `${pct}%`;
       }
 
-      return new Blob(chunks, { type: 'image/vnd.adobe.photoshop' });
-    }
+      function nextFrame() {
+        return new Promise(resolve => requestAnimationFrame(resolve));
+      }
 
-    dom.btnPsd.addEventListener('click', async () => {
-      if (!state.layers.length) return;
-      updateProgress(30, 'Menyusun file .PSD berlapis...');
-      await nextFrame();
-      const blob = buildLayeredPsdBlob(state.width, state.height, state.layers);
-      dom.statusPill.classList.add('hidden');
-      downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.psd`);
-    });
+      async function runSeparation() {
+        if (!state.origImageData) return;
+        const myJob = ++state.jobId;
+        const { width: w, height: h, data } = state.origImageData;
+        const totalPixels = w * h;
+        const mpLabel = (totalPixels / 1e6).toFixed(1);
 
-    function setMode(newMode) {
-      state.mode = newMode;
-      state.isolatedIndex = null;
-      const isCmyk = newMode === 'cmyk';
-
-      dom.btnModeSpot.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-        !isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
-      }`;
-      dom.btnModeCMYK.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-        isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
-      }`;
-
-      dom.spotControls.classList.toggle('hidden', isCmyk);
-      dom.cmykControls.classList.toggle('hidden', !isCmyk);
-      dom.solidThresholdWrap.classList.toggle('hidden', isCmyk);
-      dom.sec1Title.textContent = isCmyk
-        ? '1. Separasi CMYK (Hanya Raster 4 Warna)'
-        : '1. Palet & Kuantisasi Warna (CIE Lab)';
-      dom.modePill.textContent = isCmyk ? 'CMYK 4CH' : 'CIE LAB';
-      dom.angleLabel.textContent = isCmyk ? 'Sudut Acuan (derajat)' : 'Sudut Titik (derajat)';
-
-      runSeparation();
-    }
-
-    dom.btnModeSpot.addEventListener('click', () => setMode('spot'));
-    dom.btnModeCMYK.addEventListener('click', () => setMode('cmyk'));
-
-    dom.btnAutoDetect.addEventListener('click', () => {
-      if (!state.origImageData) return;
-      applyAutoDetectedLayers(state.origImageData);
-      runSeparation();
-    });
-
-    dom.numColors.addEventListener('input', () => {
-      dom.autoKBadge.classList.add('hidden');
-    });
-
-    const sliderBindings = [
-      [dom.numColors, dom.numColorsVal, v => v],
-      [dom.brightQuota, dom.brightQuotaVal, v => v],
-      [dom.kBoost, dom.kBoostVal, v => `${v}%`],
-      [dom.inkGate, dom.inkGateVal, v => `${v}%`],
-      [dom.lpi, dom.lpiVal, v => v],
-      [dom.angle, dom.angleVal, v => `${v}°`],
-      [dom.dpi, dom.dpiVal, v => v],
-      [dom.solidDelta, dom.solidDeltaVal, v => Number(v).toFixed(1)]
-    ];
-
-    sliderBindings.forEach(([input, label, fmt]) => {
-      input.addEventListener('input', () => {
-        label.textContent = fmt(input.value);
-      });
-      input.addEventListener('change', runSeparation);
-    });
-
-    [dom.rasterMode, dom.dotShape].forEach(el => el.addEventListener('change', runSeparation));
-    dom.btnProcess.addEventListener('click', runSeparation);
-
-    function loadSample() {
-      state.width = 1600;
-      state.height = 1200;
-      state.origImageData = createGradientFlowerSample(1600, 1200);
-      dom.dimBadge.textContent = '1600 × 1200 px · 1:1 Asli';
-      renderDisplayCanvas();
-      fitToStage();
-      runSeparation();
-    }
-
-    dom.btnSample.addEventListener('click', loadSample);
-
-    dom.fileInput.addEventListener('change', async e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      updateProgress(5, 'Membaca file gambar...');
-      await nextFrame();
-
-      const objUrl = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = async () => {
-        state.width = img.naturalWidth;
-        state.height = img.naturalHeight;
-        const mp = ((state.width * state.height) / 1e6).toFixed(2);
-        dom.dimBadge.textContent = `${state.width} × ${state.height} px (${mp} MP · 1:1 Asli)`;
-
-        dom.displayCanvas.width = state.width;
-        dom.displayCanvas.height = state.height;
-        displayCtx.drawImage(img, 0, 0);
-        fitToStage();
+        updateProgress(1, `Menyiapkan ${mpLabel} MP...`);
         await nextFrame();
+        if (myJob !== state.jobId) return;
 
-        const c = document.createElement('canvas');
-        c.width = state.width;
-        c.height = state.height;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        state.origImageData = ctx.getImageData(0, 0, state.width, state.height);
-        URL.revokeObjectURL(objUrl);
+        try {
+          const rasterMode = dom.rasterMode.value;
+          const lpi = Math.max(10, parseFloat(dom.lpi.value) || 45);
+          const baseAngle = parseFloat(dom.angle.value) || 45;
+          const shape = dom.dotShape.value;
+          const dpi = Math.max(72, parseFloat(dom.dpi.value) || 300);
+          const solidDelta = parseFloat(dom.solidDelta.value) || 4.0;
+          const cellPx = Math.max(4, dpi / lpi);
+          const rowsPerChunk = Math.max(16, Math.min(h, Math.floor(1200000 / Math.max(1, w))));
 
+          if (state.mode === 'cmyk') {
+            const kBoost = parseFloat(dom.kBoost.value) || 20;
+            const inkGate = (parseFloat(dom.inkGate.value) || 8) / 100;
+            const gcrFactor = kBoost / 100;
+
+            const channels = [
+              { id: 'C', name: 'Cyan (Raster)', rgb: [0, 168, 232], angle: 15 },
+              { id: 'M', name: 'Magenta (Raster)', rgb: [230, 0, 126], angle: 75 },
+              { id: 'Y', name: 'Yellow (Raster)', rgb: [255, 235, 0], angle: 0 },
+              { id: 'K', name: 'Black (Raster)', rgb: [24, 23, 21], angle: 45 }
+            ].map(ch => {
+              const rad = (ch.angle * Math.PI) / 180;
+              const colCanvas = document.createElement('canvas');
+              colCanvas.width = w; colCanvas.height = h;
+              const filmCanvas = document.createElement('canvas');
+              filmCanvas.width = w; filmCanvas.height = h;
+              const colCtx = colCanvas.getContext('2d');
+              const filmCtx = filmCanvas.getContext('2d');
+              return {
+                ...ch,
+                cos: Math.cos(rad),
+                sin: Math.sin(rad),
+                hex: rgbToHex(...ch.rgb),
+                colCtx,
+                filmCtx,
+                colImg: colCtx.createImageData(w, h),
+                filmImg: filmCtx.createImageData(w, h),
+                count: 0
+              };
+            });
+
+            const cmykVals = new Float32Array(4);
+
+            for (let yStart = 0; yStart < h; yStart += rowsPerChunk) {
+              if (myJob !== state.jobId) return;
+              const yEnd = Math.min(h, yStart + rowsPerChunk);
+
+              for (let y = yStart; y < yEnd; y++) {
+                for (let x = 0; x < w; x++) {
+                  const idx = (y * w + x) * 4;
+                  const a = data[idx + 3] / 255;
+                  if (a <= 0.01) {
+                    for (let c = 0; c < 4; c++) {
+                      const fData = channels[c].filmImg.data;
+                      fData[idx] = 255; fData[idx + 1] = 255; fData[idx + 2] = 255; fData[idx + 3] = 255;
+                    }
+                    continue;
+                  }
+
+                  const rn = data[idx] / 255;
+                  const gn = data[idx + 1] / 255;
+                  const bn = data[idx + 2] / 255;
+
+                  const maxC = rn > gn ? (rn > bn ? rn : bn) : (gn > bn ? gn : bn);
+                  const rawK = 1 - maxC;
+
+                  const effK = rawK > 0.05 ? Math.min(1, rawK * (0.25 + gcrFactor * 0.75)) : 0;
+                  const denom = Math.max(0.0001, 1 - effK);
+
+                  let cVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - rn - effK) / denom));
+                  let mVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - gn - effK) / denom));
+                  let yVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - bn - effK) / denom));
+
+                  if (yVal < Math.max(0.14, inkGate)) yVal = 0;
+                  if (cVal < inkGate) cVal = 0;
+                  if (mVal < inkGate) mVal = 0;
+                  const kVal = effK < inkGate ? 0 : effK;
+
+                  cmykVals[0] = cVal;
+                  cmykVals[1] = mVal;
+                  cmykVals[2] = yVal;
+                  cmykVals[3] = kVal;
+
+                  for (let c = 0; c < 4; c++) {
+                    const ch = channels[c];
+                    const rawVal = cmykVals[c] * a;
+                    let inkVal = rawVal;
+
+                    if (rawVal <= 0.005) {
+                      inkVal = 0;
+                    } else if (rasterMode !== 'none') {
+                      if (rawVal >= 0.995) {
+                        inkVal = 1;
+                      } else {
+                        const u = (x * ch.cos + y * ch.sin) / cellPx;
+                        const v = (-x * ch.sin + y * ch.cos) / cellPx;
+                        let cov = 0;
+                        if (shape === 'line') {
+                          cov = Math.abs((u - Math.round(u)) * 2) <= rawVal ? 1 : 0;
+                        } else {
+                          const fu = (u - Math.floor(u)) - 0.5;
+                          const fv = (v - Math.floor(v)) - 0.5;
+                          if (shape === 'ellipse') {
+                            const rx2 = (rawVal / Math.PI) * 1.3225;
+                            const ry2 = rx2 * 0.5776;
+                            cov = ((fu * fu) / Math.max(0.002, rx2) + (fv * fv) / Math.max(0.002, ry2)) <= 1 ? 1 : 0;
+                          } else {
+                            const r2 = (rawVal / Math.PI) * 1.1025;
+                            cov = (fu * fu + fv * fv) <= r2 ? 1 : 0;
+                          }
+                        }
+                        inkVal = cov > 0 ? rawVal : 0;
+                      }
+                    }
+
+                    if (inkVal > 0.02) ch.count++;
+
+                    const cData = ch.colImg.data;
+                    cData[idx] = ch.rgb[0];
+                    cData[idx + 1] = ch.rgb[1];
+                    cData[idx + 2] = ch.rgb[2];
+                    cData[idx + 3] = (inkVal * 255) | 0;
+
+                    const filmTone = ((1 - (inkVal > 1 ? 1 : inkVal)) * 255) | 0;
+                    const fData = ch.filmImg.data;
+                    fData[idx] = filmTone;
+                    fData[idx + 1] = filmTone;
+                    fData[idx + 2] = filmTone;
+                    fData[idx + 3] = 255;
+                  }
+                }
+              }
+
+              const pct = Math.min(99, Math.round((yEnd / h) * 100));
+              updateProgress(pct, `Raster CMYK (${mpLabel} MP)...`);
+              await nextFrame();
+            }
+
+            if (myJob !== state.jobId) return;
+            state.layers = channels.map(ch => {
+              ch.colCtx.putImageData(ch.colImg, 0, 0);
+              ch.filmCtx.putImageData(ch.filmImg, 0, 0);
+              return {
+                id: ch.id,
+                name: ch.name,
+                hex: ch.hex,
+                rgb: ch.rgb,
+                areaPct: ((ch.count / totalPixels) * 100).toFixed(1),
+                canvas: ch.colCtx.canvas,
+                filmCanvas: ch.filmCtx.canvas
+              };
+            });
+          } else {
+            const kCount = parseInt(dom.numColors.value, 10) || 5;
+            const brightQuota = parseInt(dom.brightQuota.value, 10) || 3;
+
+            const step = Math.max(1, Math.floor(Math.sqrt(totalPixels / 32000)));
+            const samples = [];
+            const brightSamples = [];
+            const tmpLab = new Float32Array(3);
+
+            for (let y = 0; y < h; y += step) {
+              for (let x = 0; x < w; x += step) {
+                const idx = (y * w + x) * 4;
+                if (data[idx + 3] < 40) continue;
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                rgbToLabFast(r, g, b, tmpLab);
+                const chroma = Math.sqrt(tmpLab[1] * tmpLab[1] + tmpLab[2] * tmpLab[2]);
+                const item = { rgb: [r, g, b], L: tmpLab[0], a: tmpLab[1], b: tmpLab[2], chroma };
+                samples.push(item);
+                if (chroma > 14 && tmpLab[0] > 45) brightSamples.push(item);
+              }
+            }
+
+            const safeSamples = samples.length > 0 ? samples : [{ rgb: [235, 228, 215], L: 90, a: 2, b: 6, chroma: 6 }];
+            const centroids = [];
+            const seedPool = brightSamples.length > 0 ? brightSamples : safeSamples;
+            const brightSeeds = Math.min(brightQuota, Math.max(1, Math.floor(kCount * 0.6)));
+
+            for (let i = 0; i < kCount; i++) {
+              const pool = i < brightSeeds && seedPool.length > 0 ? seedPool : safeSamples;
+              const pick = pool[Math.floor((i * pool.length) / Math.max(1, kCount))];
+              centroids.push(pick ? [pick.L, pick.a, pick.b] : [70, 0, 0]);
+            }
+
+            for (let iter = 0; iter < 7; iter++) {
+              const sums = centroids.map(() => [0, 0, 0, 0]);
+              for (let i = 0; i < safeSamples.length; i++) {
+                const s = safeSamples[i];
+                let bestIdx = 0;
+                let bestDist = Infinity;
+                for (let c = 0; c < kCount; c++) {
+                  const dL = s.L - centroids[c][0];
+                  const da = s.a - centroids[c][1];
+                  const db = s.b - centroids[c][2];
+                  const d2 = dL * dL + da * da + db * db;
+                  if (d2 < bestDist) { bestDist = d2; bestIdx = c; }
+                }
+                const weight = 1 + (s.chroma / 55) * (brightQuota / 5);
+                sums[bestIdx][0] += s.L * weight;
+                sums[bestIdx][1] += s.a * weight;
+                sums[bestIdx][2] += s.b * weight;
+                sums[bestIdx][3] += weight;
+              }
+              for (let c = 0; c < kCount; c++) {
+                if (sums[c][3] > 0.001) {
+                  centroids[c][0] = sums[c][0] / sums[c][3];
+                  centroids[c][1] = sums[c][1] / sums[c][3];
+                  centroids[c][2] = sums[c][2] / sums[c][3];
+                }
+              }
+            }
+
+            const paletteRgb = centroids.map(cent => {
+              let bestRgb = [180, 180, 180];
+              let bestD2 = Infinity;
+              for (let i = 0; i < safeSamples.length; i++) {
+                const s = safeSamples[i];
+                const dL = s.L - cent[0];
+                const da = s.a - cent[1];
+                const db = s.b - cent[2];
+                const d2 = dL * dL + da * da + db * db;
+                if (d2 < bestD2) { bestD2 = d2; bestRgb = s.rgb; }
+              }
+              return bestRgb;
+            });
+
+            const swatchObjs = paletteRgb.map((rgb, idx) => {
+              const ang = ((baseAngle + idx * 15) % 90) * (Math.PI / 180);
+              const colCanvas = document.createElement('canvas');
+              colCanvas.width = w; colCanvas.height = h;
+              const filmCanvas = document.createElement('canvas');
+              filmCanvas.width = w; filmCanvas.height = h;
+              const colCtx = colCanvas.getContext('2d');
+              const filmCtx = filmCanvas.getContext('2d');
+              return {
+                id: String(idx + 1).padStart(2, '0'),
+                name: `Warna ${String(idx + 1).padStart(2, '0')}`,
+                rgb,
+                L: centroids[idx][0],
+                a: centroids[idx][1],
+                b: centroids[idx][2],
+                hex: rgbToHex(...rgb),
+                cos: Math.cos(ang),
+                sin: Math.sin(ang),
+                colCtx,
+                filmCtx,
+                colImg: colCtx.createImageData(w, h),
+                filmImg: filmCtx.createImageData(w, h),
+                count: 0
+              };
+            });
+
+            const invTwoSigma2 = 1 / (2 * 26 * 26);
+            const solidDelta2 = solidDelta * solidDelta;
+            const solidNoneDelta2 = (solidDelta * 3.2) * (solidDelta * 3.2);
+            const weights = new Float32Array(kCount);
+            const dist2Arr = new Float32Array(kCount);
+
+            for (let yStart = 0; yStart < h; yStart += rowsPerChunk) {
+              if (myJob !== state.jobId) return;
+              const yEnd = Math.min(h, yStart + rowsPerChunk);
+
+              for (let y = yStart; y < yEnd; y++) {
+                for (let x = 0; x < w; x++) {
+                  const idx = (y * w + x) * 4;
+                  const alpha = data[idx + 3] / 255;
+                  if (alpha <= 0.01) {
+                    for (let c = 0; c < kCount; c++) {
+                      const fData = swatchObjs[c].filmImg.data;
+                      fData[idx] = 255; fData[idx + 1] = 255; fData[idx + 2] = 255; fData[idx + 3] = 255;
+                    }
+                    continue;
+                  }
+
+                  rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], tmpLab);
+                  const pL = tmpLab[0], pa = tmpLab[1], pb = tmpLab[2];
+
+                  let sumW = 0;
+                  let maxW = -1;
+                  let dominantIdx = 0;
+
+                  for (let c = 0; c < kCount; c++) {
+                    const sw = swatchObjs[c];
+                    const dL = pL - sw.L;
+                    const da = pa - sw.a;
+                    const db = pb - sw.b;
+                    const d2 = dL * dL + da * da + db * db;
+                    dist2Arr[c] = d2;
+                    const wt = Math.exp(-d2 * invTwoSigma2);
+                    weights[c] = wt;
+                    sumW += wt;
+                    if (wt > maxW) { maxW = wt; dominantIdx = c; }
+                  }
+
+                  swatchObjs[dominantIdx].count++;
+                  const invSumW = sumW > 0 ? (alpha / sumW) : 0;
+
+                  for (let c = 0; c < kCount; c++) {
+                    const sw = swatchObjs[c];
+                    let strength = weights[c] * invSumW;
+
+                    if (rasterMode === 'none') {
+                      strength = dist2Arr[c] < solidNoneDelta2 ? strength : 0;
+                    } else if (rasterMode === 'gradient_only' && dist2Arr[c] < solidDelta2) {
+                      strength = c === dominantIdx ? alpha : 0;
+                    } else if (strength > 0.01 && strength < 0.995) {
+                      const u = (x * sw.cos + y * sw.sin) / cellPx;
+                      const v = (-x * sw.sin + y * sw.cos) / cellPx;
+                      let cov = 0;
+                      if (shape === 'line') {
+                        cov = Math.abs((u - Math.round(u)) * 2) <= strength ? 1 : 0;
+                      } else {
+                        const fu = (u - Math.floor(u)) - 0.5;
+                        const fv = (v - Math.floor(v)) - 0.5;
+                        if (shape === 'ellipse') {
+                          const rx2 = (strength / Math.PI) * 1.3225;
+                          const ry2 = rx2 * 0.5776;
+                          cov = ((fu * fu) / Math.max(0.002, rx2) + (fv * fv) / Math.max(0.002, ry2)) <= 1 ? 1 : 0;
+                        } else {
+                          const r2 = (strength / Math.PI) * 1.1025;
+                          cov = (fu * fu + fv * fv) <= r2 ? 1 : 0;
+                        }
+                      }
+                      strength = cov > 0 ? Math.max(0.15, strength) : 0;
+                    } else if (strength <= 0.01) {
+                      strength = 0;
+                    }
+
+                    const clamped = strength > 1 ? 1 : strength;
+                    const cData = sw.colImg.data;
+                    cData[idx] = sw.rgb[0];
+                    cData[idx + 1] = sw.rgb[1];
+                    cData[idx + 2] = sw.rgb[2];
+                    cData[idx + 3] = (clamped * 255) | 0;
+
+                    const filmTone = ((1 - clamped) * 255) | 0;
+                    const fData = sw.filmImg.data;
+                    fData[idx] = filmTone;
+                    fData[idx + 1] = filmTone;
+                    fData[idx + 2] = filmTone;
+                    fData[idx + 3] = 255;
+                  }
+                }
+              }
+
+              const pct = Math.min(99, Math.round((yEnd / h) * 100));
+              updateProgress(pct, `Separasi ${kCount} warna (${mpLabel} MP)...`);
+              await nextFrame();
+            }
+
+            if (myJob !== state.jobId) return;
+            state.layers = swatchObjs.map(sw => {
+              sw.colCtx.putImageData(sw.colImg, 0, 0);
+              sw.filmCtx.putImageData(sw.filmImg, 0, 0);
+              return {
+                id: sw.id,
+                name: sw.name,
+                hex: sw.hex,
+                rgb: sw.rgb,
+                areaPct: ((sw.count / totalPixels) * 100).toFixed(1),
+                canvas: sw.colCtx.canvas,
+                filmCanvas: sw.filmCtx.canvas
+              };
+            });
+          }
+
+          if (state.isolatedIndex !== null && state.isolatedIndex >= state.layers.length) {
+            state.isolatedIndex = null;
+          }
+          renderPaletteStrip();
+          renderDisplayCanvas();
+        } catch (err) {
+          showToast('Terjadi kendala saat memproses gambar.');
+        } finally {
+          dom.statusPill.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // PALETTE STRIP RENDERING (HORIZONTAL BESIDE DOWNLOAD BUTTONS)
+      // =========================================================================
+      function renderPaletteStrip() {
+        dom.paletteStrip.innerHTML = '';
+        dom.btnClearIsolate.classList.toggle('hidden', state.isolatedIndex === null);
+
+        state.layers.forEach((layer, idx) => {
+          const active = state.isolatedIndex === idx;
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border text-left transition ${
+            active
+              ? 'bg-[#181715] text-[#FAF8F4] border-[#181715]'
+              : 'bg-[#FAF8F4] text-[#181715] border-[#DDD6CA] hover:border-[#181715]/50'
+          }`;
+          chip.innerHTML = `
+            <span class="w-5 h-5 rounded-lg border border-black/15 shrink-0" style="background:${layer.hex}"></span>
+            <span class="leading-tight">
+              <span class="block text-[11px] font-mono-code font-semibold">${layer.id} · ${layer.hex}</span>
+              <span class="block text-[10px] ${active ? 'text-[#D6CFC4]' : 'text-[#66615A]'}">${layer.areaPct}% area</span>
+            </span>
+          `;
+          chip.addEventListener('click', () => {
+            state.isolatedIndex = state.isolatedIndex === idx ? null : idx;
+            renderPaletteStrip();
+            renderDisplayCanvas();
+          });
+          dom.paletteStrip.appendChild(chip);
+        });
+      }
+
+      // =========================================================================
+      // MAIN DISPLAY CANVAS RENDERER
+      // =========================================================================
+      function renderDisplayCanvas() {
+        const { width: w, height: h, view, fabricBg, isolatedIndex, layers } = state;
+
+        if (view === 'grid') {
+          const cols = Math.min(3, Math.max(1, layers.length));
+          const rows = Math.ceil(Math.max(1, layers.length) / cols);
+          dom.displayCanvas.width = w * cols;
+          dom.displayCanvas.height = h * rows;
+        } else {
+          dom.displayCanvas.width = w;
+          dom.displayCanvas.height = h;
+        }
+
+        const ctx = displayCtx;
+        ctx.clearRect(0, 0, dom.displayCanvas.width, dom.displayCanvas.height);
+
+        if (view === 'grid') {
+          const cols = Math.min(3, Math.max(1, layers.length));
+          layers.forEach((layer, i) => {
+            const gx = (i % cols) * w;
+            const gy = Math.floor(i / cols) * h;
+            ctx.fillStyle = fabricBg !== 'transparent' ? fabricBg : '#FAF8F4';
+            ctx.fillRect(gx, gy, w, h);
+            ctx.drawImage(layer.canvas, gx, gy);
+            ctx.fillStyle = 'rgba(24,23,21,0.78)';
+            ctx.fillRect(gx + 18, gy + 18, 280, 44);
+            ctx.fillStyle = '#FAF8F4';
+            ctx.font = '600 22px "JetBrains Mono", monospace';
+            ctx.fillText(`${layer.id} ${layer.hex} (${layer.areaPct}%)`, gx + 30, gy + 47);
+          });
+          applyZoomPan();
+          return;
+        }
+
+        if (fabricBg !== 'transparent') {
+          ctx.fillStyle = fabricBg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        if (view === 'original' && state.origImageData) {
+          const tmp = document.createElement('canvas');
+          tmp.width = w; tmp.height = h;
+          tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
+          ctx.drawImage(tmp, 0, 0);
+          applyZoomPan();
+          return;
+        }
+
+        layers.forEach((layer, idx) => {
+          if (isolatedIndex !== null && isolatedIndex !== idx) return;
+          ctx.drawImage(layer.canvas, 0, 0);
+        });
+
+        if (view === 'split' && state.origImageData) {
+          const tmp = document.createElement('canvas');
+          tmp.width = w; tmp.height = h;
+          tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
+          const halfW = Math.floor(w / 2);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, halfW, h);
+          ctx.clip();
+          ctx.drawImage(tmp, 0, 0);
+          ctx.restore();
+
+          ctx.strokeStyle = '#181715';
+          ctx.lineWidth = Math.max(4, Math.round(w / 400));
+          ctx.beginPath();
+          ctx.moveTo(halfW, 0);
+          ctx.lineTo(halfW, h);
+          ctx.stroke();
+        }
+
+        applyZoomPan();
+      }
+
+      function applyZoomPan() {
+        dom.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+        dom.stageInner.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+      }
+
+      function fitToStage() {
+        const stageRect = dom.stage.getBoundingClientRect();
+        if (!stageRect.width || !stageRect.height) return;
+        const pad = 36;
+        const scaleX = (stageRect.width - pad) / Math.max(1, dom.displayCanvas.width);
+        const scaleY = (stageRect.height - pad) / Math.max(1, dom.displayCanvas.height);
+        state.zoom = Math.max(0.02, Math.min(2, Math.min(scaleX, scaleY)));
+        const scaledW = dom.displayCanvas.width * state.zoom;
+        const scaledH = dom.displayCanvas.height * state.zoom;
+        state.panX = Math.max(12, (stageRect.width - scaledW) / 2);
+        state.panY = Math.max(12, (stageRect.height - scaledH) / 2);
+        applyZoomPan();
+      }
+
+      // =========================================================================
+      // EXPORTS (.TXT, .ZIP FILMS & PNGS, LAYERED .PSD)
+      // =========================================================================
+      function downloadFile(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      dom.btnTxt.addEventListener('click', () => {
+        if (!state.layers.length) return;
+        const lines = [
+          'PISAH WARNA v2 — DAFTAR SEPARASI & RASTER',
+          `Mode: ${state.mode.toUpperCase()}`,
+          `Ukuran: ${state.width} x ${state.height} px`,
+          `LPI: ${dom.lpi.value} | Bentuk: ${dom.dotShape.value} | DPI: ${dom.dpi.value}`,
+          '----------------------------------------',
+          ...state.layers.map(l => `${l.id} | ${l.name} | HEX: ${l.hex} | Area: ${l.areaPct}%`)
+        ];
+        downloadFile(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'daftar_warna.txt');
+      });
+
+      dom.btnZip.addEventListener('click', async () => {
+        if (!state.layers.length) return;
+        if (typeof JSZip === 'undefined') {
+          showToast('Pustaka JSZip belum termuat.');
+          return;
+        }
+        try {
+          updateProgress(15, 'Mengemas file ZIP...');
+          await nextFrame();
+          const zip = new JSZip();
+          for (const layer of state.layers) {
+            const pngDataUrl = layer.canvas.toDataURL('image/png');
+            const filmDataUrl = layer.filmCanvas.toDataURL('image/png');
+            zip.file(`warna/${layer.id}_${layer.hex.replace('#', '')}.png`, pngDataUrl.split(',')[1], { base64: true });
+            zip.file(`film_afdruk/${layer.id}_film_bw.png`, filmDataUrl.split(',')[1], { base64: true });
+          }
+          const blob = await zip.generateAsync({ type: 'blob' });
+          downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.zip`);
+        } catch (err) {
+          showToast('Gagal membuat file ZIP.');
+        } finally {
+          dom.statusPill.classList.add('hidden');
+        }
+      });
+
+      function buildLayeredPsdBlob(w, h, layers) {
+        const chunks = [];
+        const pushU16 = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, false); chunks.push(b); };
+        const pushU32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, false); chunks.push(b); };
+        const pushStr = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); chunks.push(b); };
+
+        pushStr('8BPS');
+        pushU16(1);
+        chunks.push(new Uint8Array(6));
+        pushU16(4);
+        pushU32(h);
+        pushU32(w);
+        pushU16(8);
+        pushU16(3);
+
+        pushU32(0);
+        pushU32(0);
+
+        const layerRecords = [];
+        const channelImageBlocks = [];
+
+        for (const layer of layers) {
+          const imgData = layer.canvas.getContext('2d').getImageData(0, 0, w, h).data;
+          const rPlane = new Uint8Array(w * h);
+          const gPlane = new Uint8Array(w * h);
+          const bPlane = new Uint8Array(w * h);
+          const aPlane = new Uint8Array(w * h);
+
+          for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+            rPlane[p] = imgData[i];
+            gPlane[p] = imgData[i + 1];
+            bPlane[p] = imgData[i + 2];
+            aPlane[p] = imgData[i + 3];
+          }
+
+          const planes = [
+            { id: 0, data: rPlane },
+            { id: 1, data: gPlane },
+            { id: 2, data: bPlane },
+            { id: -1, data: aPlane }
+          ];
+
+          const recParts = [];
+          const rBuf = new Uint8Array(16);
+          const dv = new DataView(rBuf.buffer);
+          dv.setInt32(0, 0, false);
+          dv.setInt32(4, 0, false);
+          dv.setInt32(8, h, false);
+          dv.setInt32(12, w, false);
+          recParts.push(rBuf);
+
+          const chHdr = new Uint8Array(24);
+          const chDv = new DataView(chHdr.buffer);
+          chDv.setUint16(0, 4, false);
+          const planeByteLen = 2 + w * h;
+          const ids = [0, 1, 2, -1];
+          for (let c = 0; c < 4; c++) {
+            chDv.setInt16(2 + c * 6, ids[c], false);
+            chDv.setUint32(4 + c * 6, planeByteLen, false);
+          }
+          recParts.push(chHdr);
+
+          const blend = new Uint8Array(12);
+          blend.set([56, 66, 73, 77], 0);
+          blend.set([110, 111, 114, 109], 4);
+          blend[8] = 255;
+          recParts.push(blend);
+
+          const title = `${layer.id} ${layer.hex}`;
+          const nameBytes = new Uint8Array(1 + title.length);
+          nameBytes[0] = Math.min(255, title.length);
+          for (let i = 0; i < nameBytes[0]; i++) nameBytes[1 + i] = title.charCodeAt(i);
+          const paddedNameLen = Math.ceil((nameBytes.length + 3) / 4) * 4;
+          const extraBlock = new Uint8Array(4 + paddedNameLen);
+          new DataView(extraBlock.buffer).setUint32(0, paddedNameLen, false);
+          extraBlock.set(nameBytes, 4);
+          recParts.push(extraBlock);
+
+          layerRecords.push(recParts);
+
+          for (const pl of planes) {
+            const chData = new Uint8Array(2 + w * h);
+            new DataView(chData.buffer).setUint16(0, 0, false);
+            chData.set(pl.data, 2);
+            channelImageBlocks.push(chData);
+          }
+        }
+
+        const flatRecords = layerRecords.flat();
+        const recordsSize = flatRecords.reduce((acc, b) => acc + b.length, 0);
+        const channelsSize = channelImageBlocks.reduce((acc, b) => acc + b.length, 0);
+
+        const countBytes = new Uint8Array(2);
+        new DataView(countBytes.buffer).setInt16(0, layers.length, false);
+        const rawLayerInfoLen = countBytes.length + recordsSize + channelsSize;
+        const paddedLayerInfoLen = Math.ceil(rawLayerInfoLen / 2) * 2;
+        const padExtra = paddedLayerInfoLen - rawLayerInfoLen;
+
+        pushU32(4 + paddedLayerInfoLen);
+        pushU32(paddedLayerInfoLen);
+        chunks.push(countBytes, ...flatRecords, ...channelImageBlocks);
+        if (padExtra > 0) chunks.push(new Uint8Array(padExtra));
+
+        const compCanvas = document.createElement('canvas');
+        compCanvas.width = w; compCanvas.height = h;
+        const compCtx = compCanvas.getContext('2d');
+        layers.forEach(l => compCtx.drawImage(l.canvas, 0, 0));
+        const compData = compCtx.getImageData(0, 0, w, h).data;
+
+        pushU16(0);
+        for (let chIdx = 0; chIdx < 4; chIdx++) {
+          const plane = new Uint8Array(w * h);
+          for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+            plane[p] = compData[i + chIdx];
+          }
+          chunks.push(plane);
+        }
+
+        return new Blob(chunks, { type: 'image/vnd.adobe.photoshop' });
+      }
+
+      dom.btnPsd.addEventListener('click', async () => {
+        if (!state.layers.length) return;
+        try {
+          updateProgress(30, 'Menyusun file .PSD berlapis...');
+          await nextFrame();
+          const blob = buildLayeredPsdBlob(state.width, state.height, state.layers);
+          downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.psd`);
+        } catch (err) {
+          showToast('Gagal membuat file PSD.');
+        } finally {
+          dom.statusPill.classList.add('hidden');
+        }
+      });
+
+      // =========================================================================
+      // EVENT LISTENERS (MODE, AUTO-K, CONTROLS, UPLOAD, PAN & ZOOM)
+      // =========================================================================
+      function setMode(newMode) {
+        state.mode = newMode;
+        state.isolatedIndex = null;
+        const isCmyk = newMode === 'cmyk';
+
+        dom.btnModeSpot.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+          !isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
+        }`;
+        dom.btnModeCMYK.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+          isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
+        }`;
+
+        dom.spotControls.classList.toggle('hidden', isCmyk);
+        dom.cmykControls.classList.toggle('hidden', !isCmyk);
+        dom.solidThresholdWrap.classList.toggle('hidden', isCmyk);
+        dom.sec1Title.textContent = isCmyk
+          ? '1. Separasi CMYK (Hanya Raster 4 Warna)'
+          : '1. Palet & Kuantisasi Warna (CIE Lab)';
+        dom.modePill.textContent = isCmyk ? 'CMYK 4CH' : 'CIE LAB';
+        dom.angleLabel.textContent = isCmyk ? 'Sudut Acuan (°)' : 'Sudut Titik (°)';
+
+        runSeparation();
+      }
+
+      dom.btnModeSpot.addEventListener('click', () => setMode('spot'));
+      dom.btnModeCMYK.addEventListener('click', () => setMode('cmyk'));
+
+      dom.btnAutoDetect.addEventListener('click', () => {
+        if (!state.origImageData) return;
         applyAutoDetectedLayers(state.origImageData);
         runSeparation();
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(objUrl);
-        dom.statusPill.classList.add('hidden');
-        alert('Gagal membaca gambar.');
-      };
-      img.src = objUrl;
-    });
+      });
 
-    document.querySelectorAll('.view-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.view-tab').forEach(b => {
-          b.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]';
+      dom.numColors.addEventListener('input', () => {
+        dom.autoKBadge.classList.add('hidden');
+      });
+
+      const sliderBindings = [
+        [dom.numColors, dom.numColorsVal, v => v],
+        [dom.brightQuota, dom.brightQuotaVal, v => v],
+        [dom.kBoost, dom.kBoostVal, v => `${v}%`],
+        [dom.inkGate, dom.inkGateVal, v => `${v}%`],
+        [dom.lpi, dom.lpiVal, v => v],
+        [dom.angle, dom.angleVal, v => `${v}°`],
+        [dom.dpi, dom.dpiVal, v => v],
+        [dom.solidDelta, dom.solidDeltaVal, v => Number(v).toFixed(1)]
+      ];
+
+      sliderBindings.forEach(([input, label, fmt]) => {
+        input.addEventListener('input', () => {
+          label.textContent = fmt(input.value);
         });
-        btn.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-[#181715] text-[#FAF8F4]';
-        state.view = btn.dataset.view;
+        input.addEventListener('change', runSeparation);
+      });
+
+      [dom.rasterMode, dom.dotShape].forEach(el => el.addEventListener('change', runSeparation));
+      dom.btnProcess.addEventListener('click', runSeparation);
+
+      function loadSample() {
+        state.width = 1600;
+        state.height = 1200;
+        state.origImageData = createGradientFlowerSample(1600, 1200);
+        dom.dimBadge.textContent = '1600 × 1200 px · 1:1 Asli';
         renderDisplayCanvas();
         fitToStage();
-      });
-    });
+        runSeparation();
+      }
 
-    document.querySelectorAll('.bg-swatch').forEach(sw => {
-      sw.addEventListener('click', () => {
-        document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('ring-2', 'ring-[#181715]'));
-        sw.classList.add('ring-2', 'ring-[#181715]');
-        state.fabricBg = sw.dataset.bg;
+      dom.btnSample.addEventListener('click', loadSample);
+
+      dom.fileInput.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        updateProgress(5, 'Membaca file gambar...');
+        await nextFrame();
+
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = async () => {
+          try {
+            state.width = Math.max(1, img.naturalWidth);
+            state.height = Math.max(1, img.naturalHeight);
+            const mp = ((state.width * state.height) / 1e6).toFixed(2);
+            dom.dimBadge.textContent = `${state.width} × ${state.height} px (${mp} MP · 1:1 Asli)`;
+
+            dom.displayCanvas.width = state.width;
+            dom.displayCanvas.height = state.height;
+            displayCtx.drawImage(img, 0, 0);
+            fitToStage();
+            await nextFrame();
+
+            const c = document.createElement('canvas');
+            c.width = state.width;
+            c.height = state.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            state.origImageData = ctx.getImageData(0, 0, state.width, state.height);
+
+            applyAutoDetectedLayers(state.origImageData);
+            runSeparation();
+          } catch (err) {
+            dom.statusPill.classList.add('hidden');
+            showToast('Gambar terlalu besar atau gagal diproses.');
+          } finally {
+            URL.revokeObjectURL(objUrl);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          dom.statusPill.classList.add('hidden');
+          showToast('Gagal membaca file gambar.');
+        };
+        img.src = objUrl;
+      });
+
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.view-tab').forEach(b => {
+            b.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]';
+          });
+          btn.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-[#181715] text-[#FAF8F4]';
+          state.view = btn.dataset.view;
+          renderDisplayCanvas();
+          fitToStage();
+        });
+      });
+
+      document.querySelectorAll('.bg-swatch').forEach(sw => {
+        sw.addEventListener('click', () => {
+          document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('ring-2', 'ring-[#181715]'));
+          sw.classList.add('ring-2', 'ring-[#181715]');
+          state.fabricBg = sw.dataset.bg;
+          renderDisplayCanvas();
+        });
+      });
+
+      dom.btnClearIsolate.addEventListener('click', () => {
+        state.isolatedIndex = null;
+        renderPaletteStrip();
         renderDisplayCanvas();
       });
-    });
 
-    dom.btnClearIsolate.addEventListener('click', () => {
-      state.isolatedIndex = null;
-      renderPaletteStrip();
-      renderDisplayCanvas();
-    });
+      document.getElementById('zoomIn').addEventListener('click', () => {
+        state.zoom = Math.min(3, state.zoom * 1.2);
+        applyZoomPan();
+      });
+      document.getElementById('zoomOut').addEventListener('click', () => {
+        state.zoom = Math.max(0.02, state.zoom / 1.2);
+        applyZoomPan();
+      });
+      document.getElementById('zoom100').addEventListener('click', () => {
+        state.zoom = 1;
+        applyZoomPan();
+      });
+      document.getElementById('zoomFit').addEventListener('click', fitToStage);
 
-    document.getElementById('zoomIn').addEventListener('click', () => {
-      state.zoom = Math.min(3, state.zoom * 1.2);
-      applyZoomPan();
-    });
-    document.getElementById('zoomOut').addEventListener('click', () => {
-      state.zoom = Math.max(0.02, state.zoom / 1.2);
-      applyZoomPan();
-    });
-    document.getElementById('zoom100').addEventListener('click', () => {
-      state.zoom = 1;
-      applyZoomPan();
-    });
-    document.getElementById('zoomFit').addEventListener('click', fitToStage);
+      dom.stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        state.zoom = Math.max(0.02, Math.min(3, state.zoom * factor));
+        applyZoomPan();
+      }, { passive: false });
 
-    dom.stage.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      state.zoom = Math.max(0.02, Math.min(3, state.zoom * factor));
-      applyZoomPan();
-    }, { passive: false });
+      dom.stage.addEventListener('mousedown', e => {
+        state.isDragging = true;
+        state.dragStartX = e.clientX - state.panX;
+        state.dragStartY = e.clientY - state.panY;
+      });
 
-    dom.stage.addEventListener('mousedown', e => {
-      state.isDragging = true;
-      state.dragStartX = e.clientX - state.panX;
-      state.dragStartY = e.clientY - state.panY;
-    });
+      window.addEventListener('mousemove', e => {
+        if (!state.isDragging) return;
+        state.panX = e.clientX - state.dragStartX;
+        state.panY = e.clientY - state.dragStartY;
+        applyZoomPan();
+      });
 
-    window.addEventListener('mousemove', e => {
-      if (!state.isDragging) return;
-      state.panX = e.clientX - state.dragStartX;
-      state.panY = e.clientY - state.dragStartY;
-      applyZoomPan();
-    });
+      window.addEventListener('mouseup', () => {
+        state.isDragging = false;
+      });
 
-    window.addEventListener('mouseup', () => {
-      state.isDragging = false;
-    });
+      window.addEventListener('resize', fitToStage);
 
-    window.addEventListener('resize', fitToStage);
-
-    loadSample();
+      // Immediate boot & canvas rendering
+      loadSample();
+    })();
   </script>
 </body>
 </html>
