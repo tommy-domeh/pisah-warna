@@ -70,7 +70,7 @@
             </span>
           </div>
           <p class="text-xs text-[#66615A] mt-0.5">
-            Separasi warna tekstil, gradasi &amp; raster halftone · Anti-Freeze Engine
+            Auto-deteksi jumlah layer · Separasi warna tekstil, gradasi &amp; raster halftone
           </p>
         </div>
       </div>
@@ -112,7 +112,7 @@
 
       <!-- SECTION 1: PALET / CMYK -->
       <section class="rounded-3xl bg-[#F5F1EA] border border-[#E3DDD3] p-4 space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 id="sec1Title" class="font-art text-xl font-bold text-[#181715]">
             1. Palet &amp; Kuantisasi Warna (CIE Lab)
           </h2>
@@ -124,11 +124,24 @@
         <!-- SPOT CONTROLS -->
         <div id="spotControls" class="space-y-3.5">
           <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
+            <div class="flex justify-between items-center text-xs font-semibold mb-1.5">
               <label for="numColors">Jumlah Warna (K)</label>
-              <span id="numColorsVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">5</span>
+              <div class="flex items-center gap-1.5">
+                <span id="autoKBadge" class="hidden text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#E9F5EE] text-[#1D5C3B] border border-[#C7E5D4]">
+                  AUTO
+                </span>
+                <span id="numColorsVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">5</span>
+              </div>
             </div>
             <input id="numColors" type="range" min="2" max="10" value="5" class="w-full" />
+            <div class="flex justify-between items-center mt-1">
+              <p id="autoKInfo" class="text-[11px] text-[#66615A]">
+                Otomatis menyesuaikan saat upload (2–10 layer).
+              </p>
+              <button id="btnAutoDetect" type="button" class="text-[11px] font-semibold underline text-[#181715] shrink-0 ml-2">
+                Deteksi Ulang
+              </button>
+            </div>
           </div>
 
           <div>
@@ -146,30 +159,29 @@
         <!-- CMYK 4-COLOR RASTER CONTROLS -->
         <div id="cmykControls" class="hidden space-y-3.5">
           <div class="p-3 rounded-2xl bg-[#FAF8F4] border border-[#E3DDD3] text-xs space-y-1.5">
-            <div class="font-semibold text-[#181715]">Mode Terkunci: 4 Channel Raster CMYK</div>
+            <div class="font-semibold text-[#181715]">Mode Terkunci: 4 Channel Raster CMYK Akurat</div>
             <p class="text-[11px] text-[#66615A] leading-relaxed">
-              Memisahkan gambar menjadi tepat <strong>4 warna raster</strong>:
-              <span class="font-mono-code">Cyan (15°)</span>,
-              <span class="font-mono-code">Magenta (75°)</span>,
-              <span class="font-mono-code">Yellow (0°)</span>, dan
-              <span class="font-mono-code">Black (45°)</span>.
+              Warna channel mengikuti warna asli gambar tanpa menambah tinta palsu: jika area tidak mengandung kuning (<span class="font-mono-code">Y</span>), raster kuning tidak dimunculkan.
             </p>
           </div>
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1.5">
               <label for="kBoost">Pembangkitan Hitam / GCR (%)</label>
-              <span id="kBoostVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">35%</span>
+              <span id="kBoostVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">20%</span>
             </div>
-            <input id="kBoost" type="range" min="0" max="100" value="35" class="w-full" />
+            <input id="kBoost" type="range" min="0" max="100" value="20" class="w-full" />
           </div>
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <label for="inkGain">Kompensasi Dot Gain (%)</label>
-              <span id="inkGainVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">10%</span>
+              <label for="inkGate">Ambang Minimal Tinta / Anti-Noise (%)</label>
+              <span id="inkGateVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">8%</span>
             </div>
-            <input id="inkGain" type="range" min="-15" max="30" value="10" class="w-full" />
+            <input id="inkGate" type="range" min="0" max="30" value="8" class="w-full" />
+            <p class="text-[11px] text-[#66615A] mt-1 leading-relaxed">
+              Tinta di bawah ambang ini dibersihkan (0%) agar warna yang tidak ada di gambar tidak ikut tercetak.
+            </p>
           </div>
         </div>
       </section>
@@ -360,7 +372,7 @@
       dragStartY: 0,
       origImageData: null,
       jobId: 0,
-      layers: [] // { id, name, hex, rgb, areaPct, canvas, filmCanvas }
+      layers: []
     };
 
     const dom = {
@@ -373,12 +385,15 @@
       solidThresholdWrap: document.getElementById('solidThresholdWrap'),
       numColors: document.getElementById('numColors'),
       numColorsVal: document.getElementById('numColorsVal'),
+      autoKBadge: document.getElementById('autoKBadge'),
+      autoKInfo: document.getElementById('autoKInfo'),
+      btnAutoDetect: document.getElementById('btnAutoDetect'),
       brightQuota: document.getElementById('brightQuota'),
       brightQuotaVal: document.getElementById('brightQuotaVal'),
       kBoost: document.getElementById('kBoost'),
       kBoostVal: document.getElementById('kBoostVal'),
-      inkGain: document.getElementById('inkGain'),
-      inkGainVal: document.getElementById('inkGainVal'),
+      inkGate: document.getElementById('inkGate'),
+      inkGateVal: document.getElementById('inkGateVal'),
       rasterMode: document.getElementById('rasterMode'),
       lpi: document.getElementById('lpi'),
       lpiVal: document.getElementById('lpiVal'),
@@ -412,7 +427,7 @@
     const displayCtx = dom.displayCanvas.getContext('2d');
 
     // =========================================================================
-    // FAST RGB -> CIE LAB LOOKUP TABLES (AVOIDS MILLIONS OF Math.pow / cbrt)
+    // FAST RGB -> CIE LAB LOOKUP TABLES
     // =========================================================================
     const SRGB_TO_LIN = new Float32Array(256);
     for (let i = 0; i < 256; i++) {
@@ -451,6 +466,317 @@
     }
 
     // =========================================================================
+    // AUTO-DETECT OPTIMAL LAYER COUNT (2 - 10 LAYERS) ON IMAGE UPLOAD
+    // =========================================================================
+    function autoDetectLayerCount(imgData) {
+      const { width: w, height: h, data } = imgData;
+      const total = w * h;
+      const step = Math.max(1, Math.floor(Math.sqrt(total / 24000)));
+      const lab = new Float32Array(3);
+
+      // Farthest-point / greedy distinct hue-tone cluster count in CIE Lab
+      const distinctClusters = [];
+      let sumL = 0, sumA = 0, sumB = 0, count = 0;
+      let highChromaCount = 0;
+
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const idx = (y * w + x) * 4;
+          if (data[idx + 3] < 40) continue;
+          rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], lab);
+          const L = lab[0], a = lab[1], b = lab[2];
+          sumL += L; sumA += a; sumB += b; count++;
+
+          const chroma = Math.sqrt(a * a + b * b);
+          if (chroma > 22) highChromaCount++;
+
+          let tooClose = false;
+          for (let c = 0; c < distinctClusters.length; c++) {
+            const cl = distinctClusters[c];
+            const dL = L - cl[0], da = a - cl[1], db = b - cl[2];
+            if (Math.sqrt(dL * dL + da * da + db * db) < 16) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (!tooClose && distinctClusters.length < 14) {
+            distinctClusters.push([L, a, b]);
+          }
+        }
+      }
+
+      if (count === 0) return { k: 5, reason: 'Default 5 layer' };
+
+      const meanL = sumL / count;
+      const meanA = sumA / count;
+      const meanB = sumB / count;
+
+      // Compute average deviation from mean color (indicates gradient richness)
+      let spreadSum = 0;
+      for (let y = 0; y < h; y += step * 2) {
+        for (let x = 0; x < w; x += step * 2) {
+          const idx = (y * w + x) * 4;
+          if (data[idx + 3] < 40) continue;
+          rgbToLabFast(data[idx], data[idx + 1], data[idx + 2], lab);
+          const dL = lab[0] - meanL, da = lab[1] - meanA, db = lab[2] - meanB;
+          spreadSum += Math.sqrt(dL * dL + da * da + db * db);
+        }
+      }
+      const sampledSpread = Math.max(1, Math.floor(count / 4));
+      const avgSpread = spreadSum / sampledSpread;
+      const chromaRatio = highChromaCount / count;
+
+      // Score from cluster richness + tonal/gradient spread -> 2..10 layers
+      const rawScore = Math.round(
+        distinctClusters.length * 0.65 +
+        avgSpread * 0.14 +
+        chromaRatio * 6
+      );
+      const k = Math.max(2, Math.min(10, rawScore));
+
+      // Also adjust brightQuota subtly based on vivid/pastel richness
+      const suggestedBright = Math.max(1, Math.min(8, Math.round(2 + chromaRatio * 8 + (avgSpread > 22 ? 2 : 0))));
+
+      return {
+        k,
+        brightQuota: suggestedBright,
+        reason: `Auto-deteksi: ${k} layer (variasi warna ${avgSpread.toFixed(1)}, ${distinctClusters.length} zona CIE Lab)`
+      };
+    }
+
+    function applyAutoDetectedLayers(imgData) {
+      const res = autoDetectLayerCount(imgData);
+      dom.numColors.value = res.k;
+      dom.numColorsVal.textContent = res.k;
+      dom.brightQuota.value = res.brightQuota;
+      dom.brightQuotaVal.textContent = res.brightQuota;
+      dom.autoKBadge.classList.remove('hidden');
+      dom.autoKInfo.textContent = res.reason;
+    }
+
+    // =========================================================================
     // SAMPLE GENERATOR: 5 GRADIENT PASTEL FLOWERS + SOFT PETAL LEAVES (1600x1200)
     // =========================================================================
-    function createGradientFlower
+    function createGradientFlowerSample(w = 1600, h = 1200) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#F6F1E7';
+      ctx.fillRect(0, 0, w, h);
+
+      function drawSoftLeaf(cx, cy, rx, ry, rot, colA, colB) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        const grad = ctx.createLinearGradient(-rx, -ry, rx, ry);
+        grad.addColorStop(0, colA);
+        grad.addColorStop(1, colB);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawSoftLeaf(740, 560, 92, 34, -0.55, 'rgba(182, 185, 214, 0.85)', 'rgba(235, 198, 186, 0.75)');
+      drawSoftLeaf(915, 650, 96, 36, 0.62, 'rgba(235, 195, 182, 0.85)', 'rgba(188, 188, 214, 0.75)');
+
+      const flowers = [
+        { x: 520, y: 530, outerR: 158, innerR: 48, petals: 6, c1: '#F3D7CE', c2: '#DF9B8E', center: '#C7897E' },
+        { x: 1080, y: 535, outerR: 165, innerR: 50, petals: 6, c1: '#F6DDD3', c2: '#E2A695', center: '#C98C80' },
+        { x: 470, y: 920, outerR: 132, innerR: 38, petals: 6, c1: '#F5DDD4', c2: '#DFAC9B', center: '#C38A7F' },
+        { x: 865, y: 860, outerR: 185, innerR: 54, petals: 6, c1: '#F4D4C9', c2: '#DA9587', center: '#BE7F75' },
+        { x: 1185, y: 935, outerR: 138, innerR: 40, petals: 6, c1: '#E6E2F2', c2: '#B6B1D1', center: '#9993B8' }
+      ];
+
+      for (const fl of flowers) {
+        for (let p = 0; p < fl.petals; p++) {
+          const ang = (p * Math.PI * 2) / fl.petals - Math.PI / 2;
+          const px = fl.x + Math.cos(ang) * (fl.outerR * 0.56);
+          const py = fl.y + Math.sin(ang) * (fl.outerR * 0.56);
+
+          const grad = ctx.createRadialGradient(fl.x, fl.y, fl.innerR * 0.4, px, py, fl.outerR * 0.72);
+          grad.addColorStop(0, fl.c1);
+          grad.addColorStop(0.65, fl.c2);
+          grad.addColorStop(1, fl.c1);
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(ang);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, fl.outerR * 0.56, fl.outerR * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const cGrad = ctx.createRadialGradient(fl.x - 8, fl.y - 8, 4, fl.x, fl.y, fl.innerR);
+        cGrad.addColorStop(0, fl.center);
+        cGrad.addColorStop(1, fl.c2);
+        ctx.fillStyle = cGrad;
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, fl.innerR * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      return ctx.getImageData(0, 0, w, h);
+    }
+
+    // =========================================================================
+    // ASYNC CHUNKED SEPARATION ENGINE (SPOT CIE LAB + ACCURATE CMYK RASTER)
+    // =========================================================================
+    function updateProgress(pct, label) {
+      dom.statusPill.classList.remove('hidden');
+      if (label) dom.statusText.textContent = label;
+      dom.statusPct.textContent = `${pct}%`;
+      dom.statusBar.style.width = `${pct}%`;
+    }
+
+    function nextFrame() {
+      return new Promise(resolve => requestAnimationFrame(resolve));
+    }
+
+    async function runSeparation() {
+      if (!state.origImageData) return;
+      const myJob = ++state.jobId;
+      const { width: w, height: h, data } = state.origImageData;
+      const totalPixels = w * h;
+      const mpLabel = (totalPixels / 1e6).toFixed(1);
+
+      updateProgress(1, `Menyiapkan ${mpLabel} MP...`);
+      await nextFrame();
+      if (myJob !== state.jobId) return;
+
+      const rasterMode = dom.rasterMode.value;
+      const lpi = parseFloat(dom.lpi.value);
+      const baseAngle = parseFloat(dom.angle.value);
+      const shape = dom.dotShape.value;
+      const dpi = parseFloat(dom.dpi.value);
+      const solidDelta = parseFloat(dom.solidDelta.value);
+      const cellPx = Math.max(4, dpi / lpi);
+      const rowsPerChunk = Math.max(16, Math.min(h, Math.floor(1200000 / Math.max(1, w))));
+
+      if (state.mode === 'cmyk') {
+        const kBoost = parseFloat(dom.kBoost.value);
+        const inkGate = parseFloat(dom.inkGate.value) / 100;
+        const gcrFactor = kBoost / 100;
+
+        // True CMYK ink display colors so composite matches original color fidelity
+        const channels = [
+          { id: 'C', name: 'Cyan (Raster)', rgb: [0, 168, 232], angle: 15 },
+          { id: 'M', name: 'Magenta (Raster)', rgb: [230, 0, 126], angle: 75 },
+          { id: 'Y', name: 'Yellow (Raster)', rgb: [255, 235, 0], angle: 0 },
+          { id: 'K', name: 'Black (Raster)', rgb: [24, 23, 21], angle: 45 }
+        ].map(ch => {
+          const rad = (ch.angle * Math.PI) / 180;
+          const colCanvas = document.createElement('canvas');
+          colCanvas.width = w; colCanvas.height = h;
+          const filmCanvas = document.createElement('canvas');
+          filmCanvas.width = w; filmCanvas.height = h;
+          const colCtx = colCanvas.getContext('2d');
+          const filmCtx = filmCanvas.getContext('2d');
+          return {
+            ...ch,
+            cos: Math.cos(rad),
+            sin: Math.sin(rad),
+            hex: rgbToHex(...ch.rgb),
+            colCtx,
+            filmCtx,
+            colImg: colCtx.createImageData(w, h),
+            filmImg: filmCtx.createImageData(w, h),
+            count: 0
+          };
+        });
+
+        const cmykVals = new Float32Array(4);
+
+        for (let yStart = 0; yStart < h; yStart += rowsPerChunk) {
+          if (myJob !== state.jobId) return;
+          const yEnd = Math.min(h, yStart + rowsPerChunk);
+
+          for (let y = yStart; y < yEnd; y++) {
+            for (let x = 0; x < w; x++) {
+              const idx = (y * w + x) * 4;
+              const a = data[idx + 3] / 255;
+              if (a <= 0.01) {
+                for (let c = 0; c < 4; c++) {
+                  const fData = channels[c].filmImg.data;
+                  fData[idx] = 255; fData[idx + 1] = 255; fData[idx + 2] = 255; fData[idx + 3] = 255;
+                }
+                continue;
+              }
+
+              const rRaw = data[idx];
+              const gRaw = data[idx + 1];
+              const bRaw = data[idx + 2];
+              const rn = rRaw / 255;
+              const gn = gRaw / 255;
+              const bn = bRaw / 255;
+
+              const maxC = rn > gn ? (rn > bn ? rn : bn) : (gn > bn ? gn : bn);
+              const rawK = 1 - maxC;
+
+              // Only generate K if pixel actually has meaningful darkness
+              const effK = rawK > 0.05 ? Math.min(1, rawK * (0.25 + gcrFactor * 0.75)) : 0;
+              const denom = Math.max(0.0001, 1 - effK);
+
+              let cVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - rn - effK) / denom));
+              let mVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - gn - effK) / denom));
+              // Yellow only exists when blue is noticeably lower than red & green (avoids false yellow on neutral/pastel tones)
+              let yVal = rawK >= 0.999 ? 0 : Math.max(0, Math.min(1, (1 - bn - effK) / denom));
+
+              // Suppress true yellow if there's virtually no yellow component relative to red/green
+              if (yVal < Math.max(0.14, inkGate)) yVal = 0;
+              if (cVal < inkGate) cVal = 0;
+              if (mVal < inkGate) mVal = 0;
+              const kVal = effK < inkGate ? 0 : effK;
+
+              cmykVals[0] = cVal;
+              cmykVals[1] = mVal;
+              cmykVals[2] = yVal;
+              cmykVals[3] = kVal;
+
+              for (let c = 0; c < 4; c++) {
+                const ch = channels[c];
+                const rawVal = cmykVals[c] * a;
+                let inkVal = rawVal;
+
+                if (rawVal <= 0.005) {
+                  inkVal = 0;
+                } else if (rasterMode !== 'none') {
+                  if (rawVal >= 0.995) {
+                    inkVal = 1;
+                  } else {
+                    const u = (x * ch.cos + y * ch.sin) / cellPx;
+                    const v = (-x * ch.sin + y * ch.cos) / cellPx;
+                    let cov = 0;
+                    if (shape === 'line') {
+                      cov = Math.abs((u - Math.round(u)) * 2) <= rawVal ? 1 : 0;
+                    } else {
+                      const fu = (u - Math.floor(u)) - 0.5;
+                      const fv = (v - Math.floor(v)) - 0.5;
+                      if (shape === 'ellipse') {
+                        const rx2 = (rawVal / Math.PI) * 1.3225;
+                        const ry2 = rx2 * 0.5776;
+                        cov = ((fu * fu) / Math.max(0.002, rx2) + (fv * fv) / Math.max(0.002, ry2)) <= 1 ? 1 : 0;
+                      } else {
+                        const r2 = (rawVal / Math.PI) * 1.1025;
+                        cov = (fu * fu + fv * fv) <= r2 ? 1 : 0;
+                      }
+                    }
+                    // Preserve authentic density instead of boosting absent/faint inks
+                    inkVal = cov > 0 ? rawVal : 0;
+                  }
+                }
+
+                if (inkVal > 0.02) ch.count++;
+
+                const cData = ch.colImg.data;
+                cData[idx] = ch.rgb[0];
+                cData[idx + 1] = ch.rgb[1];
+                cData[idx + 2] = ch.rgb[2];
+                cData[idx + 3] = (inkVal * 255) | 0;
+
+                const filmTone = ((1 - (inkVal > 1 ? 1
