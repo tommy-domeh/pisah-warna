@@ -372,6 +372,17 @@
               >
                 Reset
               </button>
+              <a
+                id="btn-download-preview"
+                href="#"
+                download="preview.png"
+                class="rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition"
+              >
+                Unduh Preview
+              </a>
+            </div>
+          </div>
+
           <!-- Area Canvas Preview dengan Zoom & Geser + Drag & Drop -->
           <div
             id="preview-viewport"
@@ -842,6 +853,46 @@
       } finally {
         document.body.removeChild(ta);
       }
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.style.display = "none";
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 4000);
+      } catch (err) {
+        console.error(err);
+        showToast(`Gagal mengunduh ${filename}: ${err.message}`, "Error Unduhan", "error");
+      }
+    }
+
+    function canvasToBlobAsync(canvas) {
+      return new Promise((resolve, reject) => {
+        try {
+          if (canvas.toBlob) {
+            canvas.toBlob((blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("Gagal mengonversi canvas ke PNG."));
+            }, "image/png");
+          } else {
+            const dataUrl = canvas.toDataURL("image/png");
+            const bin = atob(dataUrl.split(",")[1]);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            resolve(new Blob([arr], { type: "image/png" }));
+          }
+        } catch (err) {
+          reject(err);
+        }
+      });
     }
 
     function updateDefaultSampleButtons() {
@@ -1467,10 +1518,22 @@
           .split(/[\\/]/)
           .pop()
           .replace(/\.[^/.]+$/, "") || "hasil";
-        dom.btnDownloadPreview.href = dom.canvasPreview.toDataURL("image/png");
-        dom.btnDownloadPreview.download = `${rawBase}_preview.png`;
+        if (appState.previewBlobUrl) {
+          URL.revokeObjectURL(appState.previewBlobUrl);
+        }
+        const previewBlob = await canvasToBlobAsync(dom.canvasPreview);
+        appState.previewBlobUrl = URL.createObjectURL(previewBlob);
+        if (dom.btnDownloadPreview) {
+          dom.btnDownloadPreview.href = appState.previewBlobUrl;
+          dom.btnDownloadPreview.download = `${rawBase}_preview.png`;
+        }
 
         // Buat layer PNG transparan per warna
+        if (appState.layers && appState.layers.length > 0) {
+          appState.layers.forEach((oldL) => {
+            if (oldL.blobUrl) URL.revokeObjectURL(oldL.blobUrl);
+          });
+        }
         const digits = Math.max(2, String(k).length);
         const layers = [];
         const layerCanvas = document.createElement("canvas");
@@ -1501,6 +1564,8 @@
           }
           layerCtx.putImageData(outImg, 0, 0);
 
+          const layerBlob = await canvasToBlobAsync(layerCanvas);
+          const blobUrl = URL.createObjectURL(layerBlob);
           const sharePct = totalPixels > 0 ? (areaSum[idx] / totalPixels) * 100 : 0;
           layers.push({
             index: idx,
@@ -1508,7 +1573,7 @@
             rgb,
             sharePct,
             fileName: layerFileName,
-            dataUrl: layerCanvas.toDataURL("image/png"),
+            blobUrl,
             mask
           });
 
@@ -1568,7 +1633,7 @@
         card.innerHTML = `
           <div>
             <div class="checkerboard rounded-lg border border-slate-200 h-24 flex items-center justify-center overflow-hidden p-1.5">
-              <img src="${layer.dataUrl}" alt="${layer.fileName}" class="max-w-full max-h-full object-contain" />
+              <img src="${layer.blobUrl}" alt="${layer.fileName}" class="max-w-full max-h-full object-contain" />
             </div>
             <div class="mt-2 flex items-center justify-between gap-1">
               <div class="flex items-center gap-1.5 min-w-0">
@@ -1580,7 +1645,7 @@
             <div class="text-[10px] font-mono-code text-slate-400 truncate mt-0.5">${layer.fileName}</div>
           </div>
           <a
-            href="${layer.dataUrl}"
+            href="${layer.blobUrl}"
             download="${layer.fileName}"
             class="mt-2 block text-center rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-slate-700 text-[11px] font-medium py-1.5 transition"
           >
@@ -1605,7 +1670,7 @@
       dom.inspectorSwatch.style.backgroundColor = `#${layer.hex}`;
       dom.inspectorTitle.textContent = layer.fileName;
       dom.inspectorDetail.textContent = `RGB(${layer.rgb.join(", ")}) • Cakupan ${layer.sharePct.toFixed(2)}%`;
-      dom.btnDownloadActiveLayer.href = layer.dataUrl;
+      dom.btnDownloadActiveLayer.href = layer.blobUrl;
       dom.btnDownloadActiveLayer.download = layer.fileName;
 
       const W = appState.width;
@@ -1951,13 +2016,26 @@
         return;
       }
       const blob = new Blob([appState.listText], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "daftar_warna.txt";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      triggerBlobDownload(blob, "daftar_warna.txt");
     });
+
+    if (dom.btnDownloadPreview) {
+      dom.btnDownloadPreview.addEventListener("click", (e) => {
+        if (!appState.previewBlobUrl) {
+          e.preventDefault();
+          showToast("Pilih gambar & proses terlebih dahulu sebelum mengunduh preview.", "Info", "warn");
+        }
+      });
+    }
+
+    if (dom.btnDownloadActiveLayer) {
+      dom.btnDownloadActiveLayer.addEventListener("click", (e) => {
+        if (!appState.layers || appState.layers.length === 0) {
+          e.preventDefault();
+          showToast("Belum ada layer aktif untuk diunduh.", "Info", "warn");
+        }
+      });
+    }
 
     dom.btnToggleBg.addEventListener("click", () => {
       appState.darkBgMode = !appState.darkBgMode;
@@ -2009,12 +2087,7 @@
             .replace(/\.[^/.]+$/, "") || "separasi";
           const psdName = `${rawBase}_separasi_${appState.layers.length}warna.psd`;
 
-          const url = URL.createObjectURL(psdBlob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = psdName;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          triggerBlobDownload(psdBlob, psdName);
 
           appendLog(`Ekspor .PSD berlapis selesai: ${psdName}`, "success");
           showToast(`Berkas ${psdName} berhasil diunduh.`, "Ekspor .PSD Selesai");
