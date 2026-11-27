@@ -3,1299 +3,2177 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pisah Warna v2 — Studio Separasi Warna Tekstil & Halftone Raster</title>
+  <title>Pisah Warna v2 — Pemisah Warna Otomatis Tekstil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Gaegu:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --paper: #FAF8F4;
-      --paper-2: #F3EFE8;
-      --ink: #181715;
-      --muted: #66615A;
-      --line: #E3DDD3;
-    }
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      background-color: var(--paper);
-      color: var(--ink);
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    .font-art {
-      font-family: 'Gaegu', 'Fraunces', cursive, serif;
-      letter-spacing: -0.01em;
-    }
-    .font-editorial {
-      font-family: 'Fraunces', Georgia, serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .font-mono-code {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
+    /* Pola papan catur transparansi untuk pratinjau layer PNG */
     .checkerboard {
       background-color: #ffffff;
       background-image:
-        linear-gradient(45deg, #ece7de 25%, transparent 25%),
-        linear-gradient(-45deg, #ece7de 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #ece7de 75%),
-        linear-gradient(-45deg, transparent 75%, #ece7de 75%);
+        linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+        linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+        linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
       background-size: 16px 16px;
       background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
-    input[type="range"] {
-      accent-color: #181715;
-      cursor: pointer;
+    /* Custom scrollbar halus untuk log proses */
+    .log-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: var(--paper-2); }
-    ::-webkit-scrollbar-thumb { background: #CFC8BC; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #A89F91; }
+    .log-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 6px;
+    }
+    .log-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 6px;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-[#181715] selection:text-[#FAF8F4]">
-
-  <!-- TOP EDITORIAL HEADER -->
-  <header class="border-b border-[#E3DDD3] bg-[#FAF8F4]/95 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 md:px-7 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-2xl bg-[#181715] text-[#FAF8F4] flex items-center justify-center font-art text-2xl font-bold shadow-xs">
-          pw
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-art text-2xl md:text-[28px] leading-none font-bold text-[#181715]">
-              Pisah Warna v2
-            </h1>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EFEAE1] text-[#181715] border border-[#DFD8CC]">
-              100% Resolusi Asli
-            </span>
-          </div>
-          <p class="text-xs text-[#66615A] mt-0.5">
-            Separasi warna tekstil, gradasi &amp; raster halftone · Tanpa downscaling
-          </p>
-        </div>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Kotak notifikasi pengganti alert() -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 max-w-sm w-full pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toast-inner" class="pointer-events-auto rounded-xl border border-slate-300 bg-slate-900 text-white px-4 py-3 shadow-xl text-sm flex items-start gap-3">
+      <span id="toast-icon" class="mt-0.5 text-emerald-400 font-bold">●</span>
+      <div class="flex-1">
+        <p id="toast-title" class="font-semibold text-xs uppercase tracking-wider text-slate-300">Informasi</p>
+        <p id="toast-msg" class="text-xs sm:text-sm text-white mt-0.5"></p>
       </div>
-
-      <!-- MODE SWITCHER -->
-      <div class="flex items-center gap-1.5 bg-[#EFEAE1] p-1 rounded-full border border-[#DFD8CC]">
-        <button id="btnModeSpot" type="button"
-          class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-[#181715] text-[#FAF8F4]">
-          Spot Color (CIE Lab)
-        </button>
-        <button id="btnModeCMYK" type="button"
-          class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition text-[#4A453E] hover:text-[#181715]">
-          CMYK (Hanya Raster 4 Warna)
-        </button>
-      </div>
-
-      <!-- DIMENSION & UPLOAD ACTIONS -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <span id="dimBadge" class="text-xs font-mono-code px-3 py-1.5 rounded-full bg-[#E9F5EE] text-[#1D5C3B] border border-[#C7E5D4]">
-          1600 × 1200 px · 1:1 Asli
-        </span>
-        <button id="btnSample" type="button"
-          class="px-3.5 py-2 rounded-full text-xs font-semibold border border-[#181715]/20 bg-[#FAF8F4] hover:bg-[#EFEAE1] transition">
-          Contoh Bunga (1600×1200)
-        </button>
-        <label class="px-4 py-2 rounded-full text-xs font-semibold bg-[#181715] text-[#FAF8F4] hover:bg-[#2F2D29] transition cursor-pointer">
-          Upload Gambar
-          <input id="fileInput" type="file" accept="image/*" class="hidden" />
-        </label>
-      </div>
+      <button type="button" id="toast-close" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded" aria-label="Tutup">✕</button>
     </div>
-  </header>
+  </div>
 
-  <!-- MAIN STUDIO BODY -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-7 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-    <!-- LEFT CONTROLS COLUMN -->
-    <aside class="lg:col-span-4 xl:col-span-3 space-y-4">
-
-      <!-- SECTION 1: PALET / CMYK -->
-      <section class="rounded-3xl bg-[#F5F1EA] border border-[#E3DDD3] p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 id="sec1Title" class="font-art text-xl font-bold text-[#181715]">
-            1. Palet &amp; Kuantisasi Warna (CIE Lab)
-          </h2>
-          <span id="modePill" class="text-[11px] font-mono-code px-2 py-0.5 rounded-md bg-[#FAF8F4] border border-[#E3DDD3]">
-            CIE LAB
+  <!-- Wrapper Utama -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Bar Atas: Judul & Info Aplikasi -->
+    <header class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-xs">
+            PW
           </span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+            Pisah Warna v2 — Pemisah Warna Otomatis Tekstil
+          </h1>
         </div>
-
-        <!-- SPOT CONTROLS -->
-        <div id="spotControls" class="space-y-3.5">
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <label for="numColors">Jumlah Warna (K)</label>
-              <span id="numColorsVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">5</span>
-            </div>
-            <input id="numColors" type="range" min="2" max="10" value="5" class="w-full" />
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <label for="brightQuota">Jatah Warna Cerah / Aksen (1–8)</label>
-              <span id="brightQuotaVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">3</span>
-            </div>
-            <input id="brightQuota" type="range" min="1" max="8" value="3" class="w-full" />
-            <p class="text-[11px] text-[#66615A] mt-1 leading-relaxed">
-              Gradasi &amp; piksel bernuansa pastel/cerah mendapat bobot tersendiri agar transisi kelopak tidak terpotong kasar.
-            </p>
-          </div>
-        </div>
-
-        <!-- CMYK 4-COLOR RASTER CONTROLS -->
-        <div id="cmykControls" class="hidden space-y-3.5">
-          <div class="p-3 rounded-2xl bg-[#FAF8F4] border border-[#E3DDD3] text-xs space-y-1.5">
-            <div class="font-semibold text-[#181715]">Mode Terkunci: 4 Channel Raster CMYK</div>
-            <p class="text-[11px] text-[#66615A] leading-relaxed">
-              Memisahkan gambar menjadi tepat <strong>4 warna raster</strong>:
-              <span class="font-mono-code">Cyan (15°)</span>,
-              <span class="font-mono-code">Magenta (75°)</span>,
-              <span class="font-mono-code">Yellow (0°)</span>, dan
-              <span class="font-mono-code">Black (45°)</span>.
-            </p>
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <label for="kBoost">Pembangkitan Hitam / GCR (%)</label>
-              <span id="kBoostVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">35%</span>
-            </div>
-            <input id="kBoost" type="range" min="0" max="100" value="35" class="w-full" />
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <label for="inkGain">Kompensasi Dot Gain (%)</label>
-              <span id="inkGainVal" class="font-mono-code px-2 py-0.5 rounded bg-[#FAF8F4] border border-[#E3DDD3]">10%</span>
-            </div>
-            <input id="inkGain" type="range" min="-15" max="30" value="10" class="w-full" />
-          </div>
-        </div>
-      </section>
-
-      <!-- SECTION 2: HALFTONE RASTER -->
-      <section class="rounded-3xl bg-[#F5F1EA] border border-[#E3DDD3] p-4 space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h2 class="font-art text-xl font-bold text-[#181715]">2. Halftone (Raster Sablon)</h2>
-          <span class="text-[11px] font-mono-code px-2 py-0.5 rounded-md bg-[#FAF8F4] border border-[#E3DDD3]">RASTER</span>
-        </div>
-
-        <div>
-          <label for="rasterMode" class="block text-xs font-semibold mb-1.5">Mode Raster</label>
-          <select id="rasterMode" class="w-full rounded-xl bg-[#FAF8F4] border border-[#DDD6CA] px-3 py-2 text-xs font-medium text-[#181715]">
-            <option value="all" selected>Halftone di seluruh gambar (gradasi halus)</option>
-            <option value="gradient_only">Utamakan area gradasi (area padat tetap solid)</option>
-            <option value="none">Tanpa raster (flat / solid)</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1">
-              <label for="lpi">Frekuensi (LPI)</label>
-              <span id="lpiVal" class="font-mono-code">45</span>
-            </div>
-            <input id="lpi" type="range" min="20" max="85" value="45" class="w-full" />
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1">
-              <label id="angleLabel" for="angle">Sudut Titik (°)</label>
-              <span id="angleVal" class="font-mono-code">45°</span>
-            </div>
-            <input id="angle" type="range" min="0" max="90" value="45" class="w-full" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="dotShape" class="block text-xs font-semibold mb-1">Bentuk Titik</label>
-            <select id="dotShape" class="w-full rounded-xl bg-[#FAF8F4] border border-[#DDD6CA] px-2.5 py-2 text-xs font-medium">
-              <option value="circle" selected>Bulat (Dot Screen)</option>
-              <option value="ellipse">Elips (Halus di Gradasi)</option>
-              <option value="line">Garis (Line Screen)</option>
-            </select>
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1">
-              <label for="dpi">Resolusi Cetak</label>
-              <span id="dpiVal" class="font-mono-code">300</span>
-            </div>
-            <input id="dpi" type="range" min="150" max="600" step="50" value="300" class="w-full" />
-          </div>
-        </div>
-
-        <div id="solidThresholdWrap">
-          <div class="flex justify-between text-xs font-semibold mb-1">
-            <label for="solidDelta">Batas Area Padat (ΔE &lt;)</label>
-            <span id="solidDeltaVal" class="font-mono-code">4.0</span>
-          </div>
-          <input id="solidDelta" type="range" min="1" max="12" step="0.5" value="4.0" class="w-full" />
-        </div>
-
-        <button id="btnProcess" type="button"
-          class="w-full py-2.5 px-4 rounded-full bg-[#181715] text-[#FAF8F4] text-xs font-semibold hover:bg-[#2E2C28] transition">
-          Proses Ulang Separasi
-        </button>
-      </section>
-    </aside>
-
-    <!-- RIGHT CANVAS + BOTTOM SWATCH & DOWNLOAD BAR -->
-    <section class="lg:col-span-8 xl:col-span-9 space-y-4">
-
-      <!-- VIEWPORT TOOLBAR -->
-      <div class="rounded-3xl bg-[#F5F1EA] border border-[#E3DDD3] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 flex-wrap" id="viewTabs">
-          <button data-view="composite" class="view-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-[#181715] text-[#FAF8F4]">
-            Gabungan
-          </button>
-          <button data-view="original" class="view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]">
-            Asli
-          </button>
-          <button data-view="split" class="view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]">
-            Split Before/After
-          </button>
-          <button data-view="grid" class="view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]">
-            Grid Semua Layer
-          </button>
-        </div>
-
-        <!-- FABRIC BASE PRESETS -->
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-medium text-[#66615A]">Dasar Kain:</span>
-          <button data-bg="transparent" title="Transparan" class="bg-swatch w-5 h-5 rounded-full checkerboard border border-[#181715]/30 ring-2 ring-[#181715]"></button>
-          <button data-bg="#FFFFFF" title="Putih" class="bg-swatch w-5 h-5 rounded-full bg-white border border-[#181715]/25"></button>
-          <button data-bg="#F4EFE6" title="Krem / Broken White" class="bg-swatch w-5 h-5 rounded-full bg-[#F4EFE6] border border-[#181715]/25"></button>
-          <button data-bg="#1C1C1E" title="Hitam" class="bg-swatch w-5 h-5 rounded-full bg-[#1C1C1E] border border-[#181715]/25"></button>
-        </div>
-
-        <!-- ZOOM CONTROLS -->
-        <div class="flex items-center gap-1">
-          <button id="zoomOut" type="button" class="w-7 h-7 rounded-full bg-[#FAF8F4] border border-[#DDD6CA] text-xs font-bold hover:bg-[#E9E3D8]">-</button>
-          <button id="zoomFit" type="button" class="px-2.5 h-7 rounded-full bg-[#FAF8F4] border border-[#DDD6CA] text-[11px] font-semibold hover:bg-[#E9E3D8]">Fit</button>
-          <button id="zoom100" type="button" class="px-2.5 h-7 rounded-full bg-[#FAF8F4] border border-[#DDD6CA] text-[11px] font-mono-code hover:bg-[#E9E3D8]">100%</button>
-          <button id="zoomIn" type="button" class="w-7 h-7 rounded-full bg-[#FAF8F4] border border-[#DDD6CA] text-xs font-bold hover:bg-[#E9E3D8]">+</button>
-          <span id="zoomLabel" class="text-xs font-mono-code ml-1.5 min-w-[42px] text-right">38%</span>
-        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          Aplikasi pemisah warna otomatis tekstil (kuantisasi ruang <strong>CIE Lab</strong> berbobot <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">[1.0, 1.6, 1.6]</code>, mode <strong>Shading</strong> &amp; <strong>Raster Halftone</strong>, serta ekspor <strong>.PSD berlapis</strong>).
+        </p>
       </div>
-
-      <!-- INTERACTIVE PAN/ZOOM STAGE -->
-      <div id="stage" class="relative h-[460px] md:h-[520px] rounded-3xl bg-[#ECE7DE] border border-[#DDD6CA] overflow-hidden select-none cursor-grab active:cursor-grabbing">
-        <div id="stageInner" class="origin-top-left will-change-transform">
-          <canvas id="displayCanvas" class="block shadow-xl rounded-sm"></canvas>
-        </div>
-
-        <div id="statusPill" class="hidden absolute top-3.5 left-3.5 px-3 py-1.5 rounded-full bg-[#181715]/90 text-[#FAF8F4] text-xs font-medium">
-          Memproses resolusi asli...
-        </div>
-
-        <div class="absolute bottom-3 left-3.5 px-3 py-1.5 rounded-full bg-[#FAF8F4]/90 border border-[#DDD6CA] text-[11px] text-[#4A453E]">
-          Klik kiri tahan + geser untuk memindahkan gambar · Scroll untuk zoom · 100% Tanpa Downscale
-        </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-medium text-emerald-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Pisah Warna v2 • Siap Pakai
+        </span>
+        <span class="rounded-full bg-slate-100 px-3 py-1 font-mono-code text-slate-600">
+          100% Full Res • .PSD &amp; PNG
+        </span>
       </div>
+    </header>
 
-      <!-- BOTTOM BAR: PALET WARNA BERJAJAR DI SAMPING TOMBOL DOWNLOAD -->
-      <div class="rounded-3xl bg-[#F5F1EA] border border-[#E3DDD3] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+    <!-- Grid Utama: Panel Kontrol (kiri) + Area Hasil Separasi (kanan) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- KOLOM KIRI: Panel Kontrol -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <!-- Header Panel Kontrol -->
+        <div class="border-b border-slate-100 bg-slate-50/70 px-4 sm:px-5 py-3 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Panel Kontrol &amp; Separasi</span>
+          <span class="text-[11px] text-slate-400 font-mono-code">100% Full Res</span>
+        </div>
 
-        <!-- HORIZONTAL PALETTE / CHANNELS -->
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="font-art text-lg font-bold text-[#181715]">
-              Palet Hasil Separasi
-              <span class="font-sans text-xs font-normal text-[#66615A]">(Klik swatch untuk isolasi 1 layer, klik lagi untuk tampilkan semua)</span>
-            </span>
-            <button id="btnClearIsolate" type="button" class="hidden text-xs font-semibold underline text-[#181715]">
-              Tampilkan Semua
+        <div class="p-4 sm:p-5 space-y-4">
+          <!-- Input File Gambar -->
+          <div>
+            <label for="input-file-path" class="block text-xs font-semibold text-slate-700 mb-1">
+              File gambar:
+            </label>
+            <div class="flex gap-2">
+              <input
+                id="input-file-path"
+                type="text"
+                value="contoh_streetwear_harimau.png"
+                placeholder="Pilih gambar atau ketik nama file..."
+                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+              <input id="file-picker" type="file" accept="image/*" class="sr-only" />
+              <label
+                id="btn-pick-file"
+                for="file-picker"
+                role="button"
+                tabindex="0"
+                class="inline-flex items-center justify-center select-none shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3.5 py-2 text-xs sm:text-sm shadow-xs transition cursor-pointer"
+              >
+                Pilih...
+              </label>
+            </div>
+          </div>
+
+          <!-- Input Folder Hasil -->
+          <div>
+            <label for="output-folder-path" class="block text-xs font-semibold text-slate-700 mb-1">
+              Folder hasil:
+            </label>
+            <div class="flex gap-2">
+              <input
+                id="output-folder-path"
+                type="text"
+                value="D:\Desain\contoh_streetwear_harimau_separasi"
+                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-700 font-mono-code focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+              <button
+                id="btn-copy-out"
+                type="button"
+                class="shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3 py-2 text-xs transition cursor-pointer"
+                title="Salin path folder hasil"
+              >
+                Salin Path
+              </button>
+            </div>
+          </div>
+
+          <!-- Galeri Contoh Desain Tekstil -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">Atau uji cepat dengan contoh desain:</span>
+              <span id="active-preset-badge" class="text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md truncate max-w-[175px]">
+                Streetwear Harimau
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-preset="streetwear"
+                class="preset-btn rounded-xl border-2 border-indigo-500 bg-white p-2 text-left shadow-xs transition cursor-pointer"
+              >
+                <div class="text-xs font-semibold text-slate-800 truncate">Streetwear</div>
+                <div class="text-[11px] text-slate-500 truncate">Grafis + Shading</div>
+              </button>
+              <button
+                type="button"
+                data-preset="vintage"
+                class="preset-btn rounded-xl border border-slate-200 bg-white hover:border-slate-300 p-2 text-left transition cursor-pointer"
+              >
+                <div class="text-xs font-semibold text-slate-800 truncate">Vintage</div>
+                <div class="text-[11px] text-slate-500 truncate">Retro 5 Warna</div>
+              </button>
+              <button
+                type="button"
+                data-preset="chroma"
+                class="preset-btn rounded-xl border border-slate-200 bg-white hover:border-slate-300 p-2 text-left transition cursor-pointer"
+              >
+                <div class="text-xs font-semibold text-slate-800 truncate">High-Chroma</div>
+                <div class="text-[11px] text-slate-500 truncate">Neon &amp; Aksen</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Frame Pengaturan -->
+          <fieldset class="rounded-xl border border-slate-200 p-3.5 space-y-3">
+            <legend class="px-1.5 text-xs font-semibold text-slate-700">Pengaturan</legend>
+
+            <div class="flex items-center justify-between gap-3">
+              <label for="input-k" class="text-xs sm:text-sm text-slate-700">Jumlah warna:</label>
+              <input
+                id="input-k"
+                type="number"
+                min="2"
+                max="64"
+                value="8"
+                class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+              <label for="select-cmyk" class="text-xs sm:text-sm text-slate-700">Konversi CMYK:</label>
+              <select
+                id="select-cmyk"
+                class="w-full sm:w-56 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="raw" selected>Mentah (seperti Picasa)</option>
+                <option value="icc">Profil ICC dari file</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <label for="input-boost" class="text-xs sm:text-sm text-slate-700">Jatah warna cerah/kecil (1-8):</label>
+              <input
+                id="input-boost"
+                type="number"
+                min="1"
+                max="8"
+                value="3"
+                class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+              <label for="select-sep-mode" class="text-xs sm:text-sm text-slate-700">
+                Mode layer &amp; shading:
+              </label>
+              <select
+                id="select-sep-mode"
+                class="w-full sm:w-56 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="shading" selected>Shading Gradasi (Siap Raster)</option>
+                <option value="raster">Raster Halftone (Titik Film)</option>
+                <option value="solid">Blok Solid (Spot Tajam)</option>
+              </select>
+            </div>
+
+            <!-- Panel Opsi Khusus Mode Raster Halftone -->
+            <div id="raster-options-panel" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-indigo-900">Pengaturan Raster Halftone</span>
+                <span id="raster-cell-info" class="text-[11px] font-mono-code text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200">Sel: 6.7 px</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="input-raster-lpi" class="block text-[11px] font-medium text-slate-700 mb-1">Frekuensi (LPI):</label>
+                  <input
+                    id="input-raster-lpi"
+                    type="number"
+                    min="10"
+                    max="150"
+                    value="45"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="input-raster-angle" class="block text-[11px] font-medium text-slate-700 mb-1">Sudut titik (°):</label>
+                  <input
+                    id="input-raster-angle"
+                    type="number"
+                    min="0"
+                    max="360"
+                    step="0.5"
+                    value="45"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="select-raster-shape" class="block text-[11px] font-medium text-slate-700 mb-1">Bentuk titik:</label>
+                  <select
+                    id="select-raster-shape"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="round" selected>Bulat</option>
+                    <option value="ellipse">Elips</option>
+                    <option value="line">Garis</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="input-raster-dpi" class="block text-[11px] font-medium text-slate-700 mb-1">Resolusi cetak:</label>
+                  <div class="flex items-center gap-1">
+                    <input
+                      id="input-raster-dpi"
+                      type="number"
+                      min="72"
+                      max="1200"
+                      value="300"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    />
+                    <span class="text-[11px] font-mono-code text-slate-600">DPI</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Batas Area Padat (%) -->
+              <div class="pt-1 border-t border-indigo-200/80 space-y-1">
+                <div class="flex items-center justify-between">
+                  <label for="input-solid-threshold" class="text-[11px] font-medium text-slate-700">
+                    Batas area padat (solid):
+                  </label>
+                  <span id="solid-threshold-val" class="text-xs font-mono-code font-semibold text-indigo-800">85%</span>
+                </div>
+                <input
+                  id="input-solid-threshold"
+                  type="range"
+                  min="50"
+                  max="100"
+                  value="85"
+                  class="w-full accent-indigo-600 cursor-pointer"
+                />
+                <p class="text-[10px] text-slate-600 leading-snug">
+                  Kepekatan ≥ batas ini dicetak blok solid (100%), sisanya diubah menjadi titik raster.
+                </p>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-800 flex items-center justify-between">
+              <span>Resolusi output PNG &amp; .PSD:</span>
+              <strong>100% Ukuran Asli (Tanpa Kompresi)</strong>
+            </div>
+          </fieldset>
+
+          <!-- Tombol Mulai & Progressbar -->
+          <div class="space-y-2.5">
+            <button
+              id="btn-start"
+              type="button"
+              class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-4 text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span id="btn-start-label">Mulai pisah warna</span>
             </button>
+
+            <div class="flex items-center gap-3">
+              <div class="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  id="progress-bar"
+                  class="h-full rounded-full bg-indigo-600 transition-all duration-150"
+                  style="width: 0%;"
+                ></div>
+              </div>
+              <span id="progress-text" class="w-10 text-right text-xs font-mono-code text-slate-600">
+                0%
+              </span>
+            </div>
           </div>
 
-          <div id="paletteStrip" class="flex items-center gap-2.5 overflow-x-auto pb-1">
-            <!-- Swatch chips injected here horizontally -->
+          <!-- Log Output Box -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-600">Log proses:</span>
+              <button
+                id="btn-clear-log"
+                type="button"
+                class="text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer"
+              >
+                Bersihkan log
+              </button>
+            </div>
+            <div
+              id="log-console"
+              class="log-scroll h-44 overflow-y-auto rounded-xl bg-slate-950 text-slate-200 p-3 text-xs font-mono-code leading-relaxed border border-slate-800"
+            >
+              <div class="text-slate-400">Siap. Pilih file gambar atau gunakan contoh desain, lalu klik "Mulai pisah warna".</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KOLOM KANAN: Pratinjau Hasil & Layer Separasi -->
+      <section id="results-section" class="lg:col-span-7 space-y-5">
+        <!-- Header Ringkasan Output -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Hasil Pemisahan Warna</h2>
+              <p id="psd-status-hint" class="text-xs text-slate-500 mt-0.5">
+                Siap menyusun berkas .PSD berlapis sesuai urutan warna terang → gelap.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="result-meta-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+              <button
+                id="btn-download-psd"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-3.5 py-2 text-xs font-semibold shadow-sm transition cursor-pointer"
+              >
+                <span id="btn-psd-label">Unduh .PSD Berlapis</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Preview Gabungan (_preview.png) & Daftar Warna (daftar_warna.txt) -->
+          <div class="space-y-4 pt-4">
+            <!-- Composite Preview Besar dengan Zoom & Pan -->
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="preview-filename" class="text-xs font-semibold text-slate-700 font-mono-code truncate">
+                    contoh_streetwear_harimau_preview.png
+                  </span>
+                  <span id="preview-zoom-label" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono-code text-[11px] font-semibold text-slate-700">
+                    100%
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    id="btn-preview-zoom-out"
+                    type="button"
+                    class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2 py-1 text-xs font-mono-code font-semibold text-slate-700 cursor-pointer"
+                    title="Perkecil"
+                  >
+                    −
+                  </button>
+                  <button
+                    id="btn-preview-zoom-in"
+                    type="button"
+                    class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2 py-1 text-xs font-mono-code font-semibold text-slate-700 cursor-pointer"
+                    title="Perbesar"
+                  >
+                    +
+                  </button>
+                  <button
+                    id="btn-preview-zoom-reset"
+                    type="button"
+                    class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 cursor-pointer"
+                    title="Reset tampilan"
+                  >
+                    Reset
+                  </button>
+                  <a
+                    id="btn-download-preview"
+                    href="#"
+                    download="preview.png"
+                    class="shrink-0 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 text-xs font-medium text-indigo-700 transition"
+                  >
+                    Unduh Preview
+                  </a>
+                </div>
+              </div>
+
+              <div
+                id="preview-viewport"
+                class="relative rounded-xl border border-slate-200 checkerboard h-[380px] sm:h-[440px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center justify-center"
+              >
+                <div
+                  id="preview-transform-layer"
+                  class="origin-center will-change-transform flex items-center justify-center"
+                  style="transform: translate(0px, 0px) scale(1);"
+                >
+                  <canvas id="canvas-preview" class="max-w-full max-h-[410px] h-auto rounded-lg shadow-sm pointer-events-none"></canvas>
+                </div>
+                <div class="pointer-events-none absolute bottom-2.5 left-3 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] text-white backdrop-blur-xs">
+                  Scroll untuk zoom • Tahan klik kiri &amp; geser untuk menggerakkan
+                </div>
+              </div>
+            </div>
+
+            <!-- Daftar Warna Memanjang ke Samping di Bawah Preview -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 flex items-center gap-2.5">
+              <span class="text-[11px] font-semibold text-slate-600 font-mono-code shrink-0">daftar_warna.txt</span>
+              <div
+                id="color-list-container"
+                class="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-0.5"
+              >
+                <div class="text-[11px] text-slate-400">Belum ada daftar warna.</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 border-l border-slate-200 pl-2.5">
+                <button
+                  id="btn-download-list"
+                  type="button"
+                  class="text-[11px] font-medium text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
+                >
+                  .txt
+                </button>
+                <button
+                  id="btn-copy-list"
+                  type="button"
+                  class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 underline cursor-pointer"
+                >
+                  Salin
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- DOWNLOAD BUTTONS ON THE RIGHT SIDE -->
-        <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
-          <button id="btnTxt" type="button"
-            class="px-3.5 py-2.5 rounded-full text-xs font-semibold bg-[#FAF8F4] border border-[#D8D0C3] hover:bg-[#EAE3D7] transition font-mono-code">
-            daftar_warna.txt
-          </button>
-          <button id="btnPsd" type="button"
-            class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#5C4EE5] text-white hover:bg-[#4B3ED1] transition shadow-xs">
-            Download .PSD Berlapis
-          </button>
-          <button id="btnZip" type="button"
-            class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#189C5A] text-white hover:bg-[#147F49] transition shadow-xs">
-            Download Semua PNG (.ZIP)
-          </button>
+        <!-- Panel Inspeksi Layer Terpilih -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span
+                id="inspector-swatch"
+                class="w-6 h-6 rounded-lg border border-slate-300 shadow-inner inline-block shrink-0"
+                style="background-color: #ffffff;"
+              ></span>
+              <div>
+                <h3 id="inspector-title" class="text-xs sm:text-sm font-bold text-slate-900 font-mono-code">
+                  01_warna_FFFFFF.png
+                </h3>
+                <p id="inspector-detail" class="text-[11px] text-slate-500">
+                  Klik salah satu swatch warna di bawah untuk memeriksa layer PNG transparan.
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="btn-toggle-halftone"
+                type="button"
+                class="rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 text-xs font-medium text-indigo-700 transition cursor-pointer"
+              >
+                Cek Raster: Off
+              </button>
+              <button
+                id="btn-toggle-bg"
+                type="button"
+                class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition cursor-pointer"
+              >
+                Latar: Catur
+              </button>
+              <a
+                id="btn-download-active-layer"
+                href="#"
+                download="layer.png"
+                class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold shadow-xs transition"
+              >
+                Unduh Layer PNG
+              </a>
+            </div>
+          </div>
+
+          <div id="inspector-stage" class="checkerboard rounded-xl border border-slate-200 p-3 flex items-center justify-center min-h-[220px] overflow-hidden">
+            <canvas id="canvas-inspector" class="max-w-full max-h-64 h-auto"></canvas>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
+
+        <!-- Grid Semua Layer PNG Transparan -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">
+              Layer Warna Transparan (<span id="layer-count-label">0</span> file PNG)
+            </h3>
+            <span class="text-xs text-slate-500">Urutan terang → gelap</span>
+          </div>
+          <div id="layers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div class="col-span-full py-8 text-center text-xs text-slate-400">
+              Klik "Mulai pisah warna" untuk menghasilkan layer PNG transparan.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Canvas Tersembunyi untuk Pemrosesan Piksel -->
+  <canvas id="work-canvas" class="hidden"></canvas>
 
   <script>
-    // =========================================================================
-    // STATE
-    // =========================================================================
-    const state = {
-      width: 1600,
-      height: 1200,
-      mode: 'spot', // 'spot' | 'cmyk'
-      view: 'composite', // 'composite' | 'original' | 'split' | 'grid'
-      fabricBg: 'transparent',
-      isolatedIndex: null,
-      zoom: 0.38,
-      panX: 0,
-      panY: 0,
-      isDragging: false,
-      dragStartX: 0,
-      dragStartY: 0,
-      origImageData: null,
-      layers: [] // { id, name, hex, rgb, cmyk, areaPct, canvas, filmCanvas }
+    /**
+     * Pisah Warna v2 — Pemisah warna otomatis tekstil di browser.
+     * - Kuantisasi ruang warna CIE Lab berbobot [1.0, 1.6, 1.6]
+     * - Penguat warna cerah/kecil (accent_boost) berdasarkan chroma Lab
+     * - Pengurutan klaster dari terang ke gelap
+     * - Mode Shading Gradasi (Siap Raster), Raster Halftone (Titik Film), & Blok Solid
+     * - Ekspor 100% Full Resolution PNG per layer & Photoshop .PSD berlapis
+     */
+
+    const LAB_W = [1.0, 1.6, 1.6];
+
+    // State aplikasi
+    const appState = {
+      currentPreset: "streetwear",
+      uploadedImage: null,
+      fileName: "contoh_streetwear_harimau.png",
+      detectedMode: "RGB",
+      hasIccProfile: false,
+      width: 0,
+      height: 0,
+      origWidth: 0,
+      origHeight: 0,
+      dpi: 300,
+      layers: [],
+      selectedLayerIdx: 0,
+      listText: "",
+      darkBgMode: false,
+      halftonePreview: false,
+      sepMode: "shading",
+      rasterLpi: 45,
+      rasterAngle: 45,
+      rasterShape: "round",
+      rasterDpi: 300,
+      solidThreshold: 85,
+      previewZoom: 1,
+      previewPanX: 0,
+      previewPanY: 0,
+      isPanningPreview: false,
+      panStartX: 0,
+      panStartY: 0,
+      isRunning: false,
+      isExportingPsd: false
     };
 
+    // Referensi elemen DOM
     const dom = {
-      btnModeSpot: document.getElementById('btnModeSpot'),
-      btnModeCMYK: document.getElementById('btnModeCMYK'),
-      sec1Title: document.getElementById('sec1Title'),
-      modePill: document.getElementById('modePill'),
-      spotControls: document.getElementById('spotControls'),
-      cmykControls: document.getElementById('cmykControls'),
-      solidThresholdWrap: document.getElementById('solidThresholdWrap'),
-      numColors: document.getElementById('numColors'),
-      numColorsVal: document.getElementById('numColorsVal'),
-      brightQuota: document.getElementById('brightQuota'),
-      brightQuotaVal: document.getElementById('brightQuotaVal'),
-      kBoost: document.getElementById('kBoost'),
-      kBoostVal: document.getElementById('kBoostVal'),
-      inkGain: document.getElementById('inkGain'),
-      inkGainVal: document.getElementById('inkGainVal'),
-      rasterMode: document.getElementById('rasterMode'),
-      lpi: document.getElementById('lpi'),
-      lpiVal: document.getElementById('lpiVal'),
-      angle: document.getElementById('angle'),
-      angleVal: document.getElementById('angleVal'),
-      angleLabel: document.getElementById('angleLabel'),
-      dotShape: document.getElementById('dotShape'),
-      dpi: document.getElementById('dpi'),
-      dpiVal: document.getElementById('dpiVal'),
-      solidDelta: document.getElementById('solidDelta'),
-      solidDeltaVal: document.getElementById('solidDeltaVal'),
-      dimBadge: document.getElementById('dimBadge'),
-      btnSample: document.getElementById('btnSample'),
-      fileInput: document.getElementById('fileInput'),
-      btnProcess: document.getElementById('btnProcess'),
-      stage: document.getElementById('stage'),
-      stageInner: document.getElementById('stageInner'),
-      displayCanvas: document.getElementById('displayCanvas'),
-      statusPill: document.getElementById('statusPill'),
-      paletteStrip: document.getElementById('paletteStrip'),
-      btnClearIsolate: document.getElementById('btnClearIsolate'),
-      zoomLabel: document.getElementById('zoomLabel'),
-      btnTxt: document.getElementById('btnTxt'),
-      btnPsd: document.getElementById('btnPsd'),
-      btnZip: document.getElementById('btnZip')
+      toastBox: document.getElementById("toast-box"),
+      toastIcon: document.getElementById("toast-icon"),
+      toastTitle: document.getElementById("toast-title"),
+      toastMsg: document.getElementById("toast-msg"),
+      toastClose: document.getElementById("toast-close"),
+
+      inputFilePath: document.getElementById("input-file-path"),
+      filePicker: document.getElementById("file-picker"),
+      btnPickFile: document.getElementById("btn-pick-file"),
+      outputFolderPath: document.getElementById("output-folder-path"),
+      btnCopyOut: document.getElementById("btn-copy-out"),
+      activePresetBadge: document.getElementById("active-preset-badge"),
+      presetBtns: document.querySelectorAll(".preset-btn"),
+
+      inputK: document.getElementById("input-k"),
+      selectCmyk: document.getElementById("select-cmyk"),
+      inputBoost: document.getElementById("input-boost"),
+      selectSepMode: document.getElementById("select-sep-mode"),
+      rasterOptionsPanel: document.getElementById("raster-options-panel"),
+      rasterCellInfo: document.getElementById("raster-cell-info"),
+      inputRasterLpi: document.getElementById("input-raster-lpi"),
+      inputRasterAngle: document.getElementById("input-raster-angle"),
+      selectRasterShape: document.getElementById("select-raster-shape"),
+      inputRasterDpi: document.getElementById("input-raster-dpi"),
+      inputSolidThreshold: document.getElementById("input-solid-threshold"),
+      solidThresholdVal: document.getElementById("solid-threshold-val"),
+
+      btnStart: document.getElementById("btn-start"),
+      btnStartLabel: document.getElementById("btn-start-label"),
+      progressBar: document.getElementById("progress-bar"),
+      progressText: document.getElementById("progress-text"),
+      btnClearLog: document.getElementById("btn-clear-log"),
+      logConsole: document.getElementById("log-console"),
+
+      resultMetaBadges: document.getElementById("result-meta-badges"),
+      previewFilename: document.getElementById("preview-filename"),
+      previewZoomLabel: document.getElementById("preview-zoom-label"),
+      btnPreviewZoomOut: document.getElementById("btn-preview-zoom-out"),
+      btnPreviewZoomIn: document.getElementById("btn-preview-zoom-in"),
+      btnPreviewZoomReset: document.getElementById("btn-preview-zoom-reset"),
+      previewViewport: document.getElementById("preview-viewport"),
+      previewTransformLayer: document.getElementById("preview-transform-layer"),
+      btnDownloadPreview: document.getElementById("btn-download-preview"),
+      canvasPreview: document.getElementById("canvas-preview"),
+
+      btnDownloadList: document.getElementById("btn-download-list"),
+      btnCopyList: document.getElementById("btn-copy-list"),
+      colorListContainer: document.getElementById("color-list-container"),
+
+      inspectorSwatch: document.getElementById("inspector-swatch"),
+      inspectorTitle: document.getElementById("inspector-title"),
+      inspectorDetail: document.getElementById("inspector-detail"),
+      btnToggleHalftone: document.getElementById("btn-toggle-halftone"),
+      btnToggleBg: document.getElementById("btn-toggle-bg"),
+      btnDownloadActiveLayer: document.getElementById("btn-download-active-layer"),
+      inspectorStage: document.getElementById("inspector-stage"),
+      canvasInspector: document.getElementById("canvas-inspector"),
+
+      layerCountLabel: document.getElementById("layer-count-label"),
+      psdStatusHint: document.getElementById("psd-status-hint"),
+      btnDownloadPsd: document.getElementById("btn-download-psd"),
+      btnPsdLabel: document.getElementById("btn-psd-label"),
+      layersGrid: document.getElementById("layers-grid"),
+
+      workCanvas: document.getElementById("work-canvas")
     };
 
-    const displayCtx = dom.displayCanvas.getContext('2d');
+    let toastTimer = null;
+    function showToast(message, title = "Informasi", type = "info") {
+      dom.toastTitle.textContent = title;
+      dom.toastMsg.textContent = message;
+      dom.toastIcon.className =
+        type === "error"
+          ? "mt-0.5 text-rose-400 font-bold"
+          : type === "warn"
+          ? "mt-0.5 text-amber-400 font-bold"
+          : "mt-0.5 text-emerald-400 font-bold";
+      dom.toastBox.classList.remove("opacity-0", "translate-y-2", "pointer-events-none");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toastBox.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
+      }, 4200);
+    }
 
-    // =========================================================================
-    // SAMPLE GENERATOR: 5 GRADIENT PASTEL FLOWERS + SOFT PETAL LEAVES (1600x1200)
-    // =========================================================================
-    function createGradientFlowerSample(w = 1600, h = 1200) {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
+    dom.toastClose.addEventListener("click", () => {
+      dom.toastBox.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
+    });
 
-      // Warm cream textile ground
-      ctx.fillStyle = '#F6F1E7';
-      ctx.fillRect(0, 0, w, h);
+    function appendLog(text, level = "info") {
+      const line = document.createElement("div");
+      if (level === "error") line.className = "text-rose-400";
+      else if (level === "warn") line.className = "text-amber-300";
+      else if (level === "success") line.className = "text-emerald-400 font-semibold";
+      else line.className = "text-slate-200";
+      line.textContent = text;
+      dom.logConsole.appendChild(line);
+      dom.logConsole.scrollTop = dom.logConsole.scrollHeight;
+    }
 
-      // Soft botanical leaves / petals with gentle gradients
-      function drawSoftLeaf(cx, cy, rx, ry, rot, colA, colB) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        const grad = ctx.createLinearGradient(-rx, -ry, rx, ry);
-        grad.addColorStop(0, colA);
-        grad.addColorStop(1, colB);
+    function setProgress(ratio) {
+      const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+      dom.progressBar.style.width = `${pct}%`;
+      dom.progressText.textContent = `${pct}%`;
+    }
+
+    function syncOutputFolderPath() {
+      const raw = (dom.inputFilePath.value || appState.fileName || "hasil").trim();
+      const filePart = raw.split(/[\\/]/).pop() || "hasil";
+      const base = filePart.replace(/\.[^/.]+$/, "") || "hasil";
+      dom.outputFolderPath.value = `D:\\Desain\\${base}_separasi`;
+      if (dom.previewFilename) {
+        dom.previewFilename.textContent = `${base}_preview.png`;
+      }
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "Tersalin");
+      } catch (e) {
+        showToast("Gagal menyalin ke clipboard.", "Error", "error");
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    // Event listeners kontrol
+    dom.btnPickFile.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        dom.filePicker.click();
+      }
+    });
+
+    dom.filePicker.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const blobUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        appState.uploadedImage = img;
+        appState.fileName = file.name;
+        appState.origWidth = img.naturalWidth || img.width;
+        appState.origHeight = img.naturalHeight || img.height;
+        appState.detectedMode = "RGB";
+        appState.hasIccProfile = false;
+
+        dom.inputFilePath.value = file.name;
+        dom.activePresetBadge.textContent = "File Unggahan";
+        syncOutputFolderPath();
+
+        dom.presetBtns.forEach((btn) => {
+          btn.classList.remove("border-2", "border-indigo-500");
+          btn.classList.add("border", "border-slate-200");
+        });
+
+        const bufReader = new FileReader();
+        bufReader.onload = (ev) => {
+          const detectedDpi = typeof extractImageDpi === "function"
+            ? extractImageDpi(ev.target.result, file.type)
+            : 300;
+          appState.dpi = detectedDpi;
+          appState.rasterDpi = detectedDpi;
+          if (dom.inputRasterDpi) dom.inputRasterDpi.value = detectedDpi;
+          updateRasterOptionUI();
+          showToast(
+            `Gambar "${file.name}" (${appState.origWidth}×${appState.origHeight} px, ${detectedDpi} DPI) siap diproses tanpa penurunan kualitas.`,
+            "Resolusi Penuh"
+          );
+        };
+        bufReader.readAsArrayBuffer(file);
+        URL.revokeObjectURL(blobUrl);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(blobUrl);
+        showToast("Format file gambar tidak didukung browser.", "Error", "error");
+      };
+      img.src = blobUrl;
+    });
+
+    function updateRasterOptionUI() {
+      const isRaster = dom.selectSepMode.value === "raster";
+      dom.rasterOptionsPanel.classList.toggle("hidden", !isRaster);
+      const lpi = Math.max(10, Math.min(150, parseFloat(dom.inputRasterLpi.value) || 45));
+      const printDpi = Math.max(72, Math.min(1200, parseFloat(dom.inputRasterDpi.value) || 300));
+      const thresh = Math.max(50, Math.min(100, parseInt(dom.inputSolidThreshold.value, 10) || 85));
+      const cellPx = Math.max(2, printDpi / lpi);
+      dom.rasterCellInfo.textContent = `Sel: ${cellPx.toFixed(1)} px`;
+      dom.solidThresholdVal.textContent = `${thresh}%`;
+    }
+
+    /**
+     * Menghitung nilai alpha biner (0 atau 255) untuk titik raster halftone
+     * berdasarkan frekuensi (LPI), sudut titik (derajat), bentuk titik (bulat/elips/garis),
+     * resolusi cetak (DPI), dan batas area padat (%).
+     */
+    function applyHalftoneRasterMask(shadeMask, width, height, opts) {
+      const outMask = new Uint8Array(width * height);
+      const cellSize = Math.max(2.0, opts.printDpi / Math.max(5, opts.lpi));
+      const rad = (opts.angle * Math.PI) / 180;
+      const cosA = Math.cos(rad);
+      const sinA = Math.sin(rad);
+      const solidCutoff = Math.round((opts.solidThreshold / 100) * 255);
+      const shape = opts.shape; // 'round' | 'ellipse' | 'line'
+
+      for (let y = 0; y < height; y++) {
+        const rowOffset = y * width;
+        for (let x = 0; x < width; x++) {
+          const p = rowOffset + x;
+          const rawA = shadeMask[p];
+          if (rawA <= 2) {
+            outMask[p] = 0;
+            continue;
+          }
+          if (rawA >= solidCutoff) {
+            outMask[p] = 255;
+            continue;
+          }
+
+          // Skala kepekatan di bawah batas area padat
+          const coverage = rawA / Math.max(1, solidCutoff);
+
+          // Koordinat rotasi pada kisi layar raster
+          const rx = x * cosA - y * sinA;
+          const ry = x * sinA + y * cosA;
+
+          // Koordinat ternormalisasi di dalam sel [-1, 1]
+          const u = ((((rx % cellSize) + cellSize) % cellSize) / cellSize) * 2 - 1;
+          const v = ((((ry % cellSize) + cellSize) % cellSize) / cellSize) * 2 - 1;
+
+          // Spot function (nilai 0 di pusat titik -> 1 di tepi sel)
+          let spotVal = 0;
+          if (shape === "line") {
+            spotVal = Math.abs(v);
+          } else if (shape === "ellipse") {
+            // Elips memanjang 1.45:1 yang menyambung mulus di midtone
+            const eu = u * 0.82;
+            const ev = v * 1.22;
+            spotVal = Math.min(1, Math.hypot(eu, ev) / 1.15);
+          } else {
+            // Bulat (Euclidean radial spot)
+            spotVal = Math.min(1, Math.hypot(u, v) / 1.12);
+          }
+
+          const threshold = shape === "line" ? coverage : Math.sqrt(coverage);
+          outMask[p] = spotVal <= threshold ? 255 : 0;
+        }
+      }
+      return outMask;
+    }
+
+    /**
+     * Menggambar contoh desain tekstil ke workCanvas ketika tidak memakai file unggahan.
+     */
+    function renderPresetToWorkCanvas(presetKey) {
+      const W = 480;
+      const H = 360;
+      dom.workCanvas.width = W;
+      dom.workCanvas.height = H;
+      appState.dpi = 300;
+      const ctx = dom.workCanvas.getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, W, H);
+
+      if (presetKey === "vintage") {
+        ctx.fillStyle = "#F4EBD9";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "#1E354D";
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, 146, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#C95B3C";
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, 122, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#2E7D7B";
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 95, H / 2 + 45);
+        ctx.lineTo(W / 2 - 25, H / 2 - 48);
+        ctx.lineTo(W / 2 + 30, H / 2 + 22);
+        ctx.lineTo(W / 2 + 65, H / 2 - 28);
+        ctx.lineTo(W / 2 + 100, H / 2 + 45);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#E8A838";
+        ctx.beginPath();
+        ctx.arc(W / 2 + 35, H / 2 - 46, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#F4EBD9";
+        ctx.fillRect(W / 2 - 110, H / 2 + 42, 220, 30);
+        ctx.fillStyle = "#1E354D";
+        ctx.fillRect(W / 2 - 92, H / 2 + 52, 184, 10);
+      } else if (presetKey === "chroma") {
+        ctx.fillStyle = "#181028";
+        ctx.fillRect(0, 0, W, H);
+
+        const petals = [
+          { x: 165, y: 140, r: 72, c: "#FF1E8A" },
+          { x: 315, y: 145, r: 68, c: "#00D4FF" },
+          { x: 240, y: 225, r: 76, c: "#8CE600" },
+          { x: 240, y: 120, r: 54, c: "#FFD000" },
+          { x: 135, y: 245, r: 44, c: "#9D4EDD" },
+          { x: 345, y: 240, r: 46, c: "#FF5E1A" }
+        ];
+        petals.forEach((pt) => {
+          ctx.fillStyle = pt.c;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(240, 175, 24, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Streetwear Graphic
+        ctx.fillStyle = "#141619";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "#F26419";
+        ctx.beginPath();
+        ctx.roundRect(70, 36, 340, 288, 28);
+        ctx.fill();
+
+        ctx.fillStyle = "#F6AE2D";
+        ctx.beginPath();
+        ctx.arc(240, 165, 96, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#D62828";
+        ctx.beginPath();
+        ctx.moveTo(150, 235);
+        ctx.lineTo(240, 92);
+        ctx.lineTo(330, 235);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(145, 248, 190, 32);
+        ctx.fillStyle = "#141619";
+        ctx.fillRect(165, 258, 150, 12);
+
+        ctx.fillStyle = "#2EC4B6";
+        ctx.beginPath();
+        ctx.arc(365, 78, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gradasi shading halus pada bola kuning agar efek shading siap-raster langsung terlihat
+        const grad = ctx.createRadialGradient(215, 140, 12, 240, 165, 96);
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.65)");
+        grad.addColorStop(0.55, "rgba(246, 174, 45, 0)");
+        grad.addColorStop(1, "rgba(20, 22, 25, 0.72)");
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.arc(240, 165, 96, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
+      }
+    }
+
+    /**
+     * Menghitung k pusat klaster di ruang Lab berbobot [1.0, 1.6, 1.6]
+     * dengan penguat chroma (accent_boost) dan pengurutan terang -> gelap.
+     */
+    function computeLabPalette(rgbaData, width, height, k, accentBoost) {
+      const sampleStep = width * height > 250000 ? 4 : 2;
+      const samples = [];
+      const weights = [];
+
+      for (let y = 0; y < height; y += sampleStep) {
+        for (let x = 0; x < width; x += sampleStep) {
+          const i = (y * width + x) * 4;
+          if (rgbaData[i + 3] < 16) continue;
+          const lab = rgbToLab(rgbaData[i], rgbaData[i + 1], rgbaData[i + 2]);
+          const chroma = Math.hypot(lab[1], lab[2]);
+          const w = chroma > 38 ? accentBoost : 1;
+          samples.push([lab[0] * LAB_W[0], lab[1] * LAB_W[1], lab[2] * LAB_W[2]]);
+          weights.push(w);
+        }
       }
 
-      drawSoftLeaf(740, 560, 92, 34, -0.55, 'rgba(182, 185, 214, 0.85)', 'rgba(235, 198, 186, 0.75)');
-      drawSoftLeaf(915, 650, 96, 36, 0.62, 'rgba(235, 195, 182, 0.85)', 'rgba(188, 188, 214, 0.75)');
+      if (samples.length === 0) {
+        samples.push([100, 0, 0]);
+        weights.push(1);
+      }
 
-      // 5 gradient flowers matching the reference composition
-      const flowers = [
-        { x: 520, y: 530, outerR: 158, innerR: 48, petals: 6, c1: '#F3D7CE', c2: '#DF9B8E', center: '#C7897E' },
-        { x: 1080, y: 535, outerR: 165, innerR: 50, petals: 6, c1: '#F6DDD3', c2: '#E2A695', center: '#C98C80' },
-        { x: 470, y: 920, outerR: 132, innerR: 38, petals: 6, c1: '#F5DDD4', c2: '#DFAC9B', center: '#C38A7F' },
-        { x: 865, y: 860, outerR: 185, innerR: 54, petals: 6, c1: '#F4D4C9', c2: '#DA9587', center: '#BE7F75' },
-        { x: 1185, y: 935, outerR: 138, innerR: 40, petals: 6, c1: '#E6E2F2', c2: '#B6B1D1', center: '#9993B8' }
-      ];
+      const actualK = Math.min(k, samples.length);
+      let bestCenters = null;
+      let bestInertia = Infinity;
 
-      for (const fl of flowers) {
-        for (let p = 0; p < fl.petals; p++) {
-          const ang = (p * Math.PI * 2) / fl.petals - Math.PI / 2;
-          const px = fl.x + Math.cos(ang) * (fl.outerR * 0.56);
-          const py = fl.y + Math.sin(ang) * (fl.outerR * 0.56);
+      // Jalankan 3 inisialisasi (n_init = 3)
+      for (let init = 0; init < 3; init++) {
+        const centers = [];
+        let seed = (init + 1) * 1337;
+        const nextRand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
 
-          const grad = ctx.createRadialGradient(fl.x, fl.y, fl.innerR * 0.4, px, py, fl.outerR * 0.72);
-          grad.addColorStop(0, fl.c1);
-          grad.addColorStop(0.65, fl.c2);
-          grad.addColorStop(1, fl.c1);
+        centers.push([...samples[Math.floor(nextRand() * samples.length)]]);
+        const minDistSq = new Float64Array(samples.length).fill(Infinity);
 
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate(ang);
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, fl.outerR * 0.56, fl.outerR * 0.34, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+        while (centers.length < actualK) {
+          const lastC = centers[centers.length - 1];
+          let totalWeight = 0;
+          for (let s = 0; s < samples.length; s++) {
+            const p = samples[s];
+            const dl = p[0] - lastC[0];
+            const da = p[1] - lastC[1];
+            const db = p[2] - lastC[2];
+            const d2 = dl * dl + da * da + db * db;
+            if (d2 < minDistSq[s]) minDistSq[s] = d2;
+            totalWeight += minDistSq[s] * weights[s];
+          }
+          if (totalWeight <= 0) {
+            centers.push([...samples[Math.floor(nextRand() * samples.length)]]);
+            continue;
+          }
+          let r = nextRand() * totalWeight;
+          let chosen = 0;
+          for (let s = 0; s < samples.length; s++) {
+            r -= minDistSq[s] * weights[s];
+            if (r <= 0) {
+              chosen = s;
+              break;
+            }
+          }
+          centers.push([...samples[chosen]]);
         }
 
-        // Soft shaded center
-        const cGrad = ctx.createRadialGradient(fl.x - 8, fl.y - 8, 4, fl.x, fl.y, fl.innerR);
-        cGrad.addColorStop(0, fl.center);
-        cGrad.addColorStop(1, fl.c2);
-        ctx.fillStyle = cGrad;
-        ctx.beginPath();
-        ctx.arc(fl.x, fl.y, fl.innerR * 0.78, 0, Math.PI * 2);
-        ctx.fill();
+        // Iterasi Lloyd K-Means terbobot
+        const assign = new Int32Array(samples.length);
+        for (let iter = 0; iter < 18; iter++) {
+          let changed = false;
+          const sumL = new Float64Array(actualK);
+          const sumA = new Float64Array(actualK);
+          const sumB = new Float64Array(actualK);
+          const sumW = new Float64Array(actualK);
+
+          for (let s = 0; s < samples.length; s++) {
+            const p = samples[s];
+            let bestIdx = 0;
+            let bestD = Infinity;
+            for (let c = 0; c < actualK; c++) {
+              const cen = centers[c];
+              const dl = p[0] - cen[0];
+              const da = p[1] - cen[1];
+              const db = p[2] - cen[2];
+              const d = dl * dl + da * da + db * db;
+              if (d < bestD) {
+                bestD = d;
+                bestIdx = c;
+              }
+            }
+            if (assign[s] !== bestIdx) {
+              assign[s] = bestIdx;
+              changed = true;
+            }
+            const w = weights[s];
+            sumL[bestIdx] += p[0] * w;
+            sumA[bestIdx] += p[1] * w;
+            sumB[bestIdx] += p[2] * w;
+            sumW[bestIdx] += w;
+          }
+
+          for (let c = 0; c < actualK; c++) {
+            if (sumW[c] > 0) {
+              centers[c][0] = sumL[c] / sumW[c];
+              centers[c][1] = sumA[c] / sumW[c];
+              centers[c][2] = sumB[c] / sumW[c];
+            }
+          }
+          if (!changed) break;
+        }
+
+        let inertia = 0;
+        for (let s = 0; s < samples.length; s++) {
+          const p = samples[s];
+          const cen = centers[assign[s]];
+          const dl = p[0] - cen[0];
+          const da = p[1] - cen[1];
+          const db = p[2] - cen[2];
+          inertia += (dl * dl + da * da + db * db) * weights[s];
+        }
+        if (inertia < bestInertia) {
+          bestInertia = inertia;
+          bestCenters = centers.map((c) => [
+            c[0] / LAB_W[0],
+            c[1] / LAB_W[1],
+            c[2] / LAB_W[2]
+          ]);
+        }
       }
 
-      return ctx.getImageData(0, 0, w, h);
+      while (bestCenters.length < k) {
+        bestCenters.push([...bestCenters[bestCenters.length - 1]]);
+      }
+
+      // Urutkan dari terang ke gelap
+      const order = bestCenters
+        .map((_, idx) => idx)
+        .sort((a, b) => bestCenters[b][0] - bestCenters[a][0]);
+
+      const orderedCenters = order.map((idx) => bestCenters[idx]);
+      const colors = order.map((idx) => {
+        const [r, g, b] = labToRgb(bestCenters[idx]);
+        return [
+          Math.max(0, Math.min(255, Math.round(r))),
+          Math.max(0, Math.min(255, Math.round(g))),
+          Math.max(0, Math.min(255, Math.round(b)))
+        ];
+      });
+
+      return { centers: orderedCenters, colors };
     }
 
-    // =========================================================================
-    // COLOR SPACE UTILITIES (RGB <-> CIE LAB)
-    // =========================================================================
-    function rgbToHex(r, g, b) {
-      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
-    }
-
+    // Konversi warna sRGB <-> CIE Lab (D65)
     function rgbToLab(r, g, b) {
-      let rr = r / 255, gg = g / 255, bb = b / 255;
-      rr = rr > 0.04045 ? Math.pow((rr + 0.055) / 1.055, 2.4) : rr / 12.92;
-      gg = gg > 0.04045 ? Math.pow((gg + 0.055) / 1.055, 2.4) : gg / 12.92;
-      bb = bb > 0.04045 ? Math.pow((bb + 0.055) / 1.055, 2.4) : bb / 12.92;
+      let sr = r / 255;
+      let sg = g / 255;
+      let sb = b / 255;
 
-      let x = (rr * 0.4124 + gg * 0.3576 + bb * 0.1805) / 0.95047;
-      let y = (rr * 0.2126 + gg * 0.7152 + bb * 0.0722) / 1.00000;
-      let z = (rr * 0.0193 + gg * 0.1192 + bb * 0.9505) / 1.08883;
+      sr = sr > 0.04045 ? Math.pow((sr + 0.055) / 1.055, 2.4) : sr / 12.92;
+      sg = sg > 0.04045 ? Math.pow((sg + 0.055) / 1.055, 2.4) : sg / 12.92;
+      sb = sb > 0.04045 ? Math.pow((sb + 0.055) / 1.055, 2.4) : sb / 12.92;
 
-      const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116);
-      x = f(x); y = f(y); z = f(z);
+      let x = (sr * 0.4124564 + sg * 0.3575761 + sb * 0.1804375) / 0.95047;
+      let y = (sr * 0.2126729 + sg * 0.7151522 + sb * 0.0721750) / 1.00000;
+      let z = (sr * 0.0193339 + sg * 0.1191920 + sb * 0.9503041) / 1.08883;
 
-      return [
-        (116 * y) - 16,
-        500 * (x - y),
-        200 * (y - z)
-      ];
+      const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      const fx = f(x);
+      const fy = f(y);
+      const fz = f(z);
+
+      return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
     }
 
-    function deltaE(lab1, lab2) {
-      const dL = lab1[0] - lab2[0];
-      const da = lab1[1] - lab2[1];
-      const db = lab1[2] - lab2[2];
-      return Math.sqrt(dL * dL + da * da + db * db);
-    }
+    function labToRgb(lab) {
+      const [L, a, b] = lab;
+      const fy = (L + 16) / 116;
+      const fx = a / 500 + fy;
+      const fz = fy - b / 200;
 
-    function rgbToCmyk(r, g, b, kBoostPct = 35, gainPct = 10) {
-      const rn = r / 255, gn = g / 255, bn = b / 255;
-      const maxC = Math.max(rn, gn, bn);
-      let k = 1 - maxC;
-      let c = 0, m = 0, y = 0;
-
-      if (k < 0.999) {
-        const gcrFactor = kBoostPct / 100;
-        const effectiveK = Math.min(1, k * (0.55 + gcrFactor * 0.65));
-        const denom = Math.max(0.0001, 1 - effectiveK);
-        c = Math.max(0, Math.min(1, (1 - rn - effectiveK) / denom));
-        m = Math.max(0, Math.min(1, (1 - gn - effectiveK) / denom));
-        y = Math.max(0, Math.min(1, (1 - bn - effectiveK) / denom));
-        k = Math.max(0, Math.min(1, effectiveK));
-      }
-
-      const gain = 1 + gainPct / 100;
-      return {
-        c: Math.max(0, Math.min(1, c * gain)),
-        m: Math.max(0, Math.min(1, m * gain)),
-        y: Math.max(0, Math.min(1, y * gain)),
-        k: Math.max(0, Math.min(1, k * gain))
+      const invF = (t) => {
+        const t3 = t * t * t;
+        return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787;
       };
+
+      const x = 0.95047 * invF(fx);
+      const y = 1.00000 * invF(fy);
+      const z = 1.08883 * invF(fz);
+
+      let lr = x *  3.2404542 + y * -1.5371385 + z * -0.4985314;
+      let lg = x * -0.9692660 + y *  1.8760108 + z *  0.0415560;
+      let lb = x *  0.0556434 + y * -0.2040259 + z *  1.0572252;
+
+      const gamma = (u) => (u > 0.0031308 ? 1.055 * Math.pow(u, 1 / 2.4) - 0.055 : 12.92 * u);
+      return [gamma(lr) * 255, gamma(lg) * 255, gamma(lb) * 255];
     }
 
-    // =========================================================================
-    // HALFTONE RASTER CELL EVALUATION
-    // =========================================================================
-    function sampleHalftoneCoverage(x, y, intensity, lpi, angleDeg, dpi, shape) {
-      if (intensity <= 0.01) return 0;
-      if (intensity >= 0.995) return 1;
-
-      const cellPx = Math.max(4, dpi / lpi);
-      const rad = (angleDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-
-      const u = (x * cos + y * sin) / cellPx;
-      const v = (-x * sin + y * cos) / cellPx;
-
-      if (shape === 'line') {
-        const phase = Math.abs((u - Math.round(u)) * 2);
-        return phase <= intensity ? 1 : 0;
-      }
-
-      const fu = (u - Math.floor(u)) - 0.5;
-      const fv = (v - Math.floor(v)) - 0.5;
-
-      if (shape === 'ellipse') {
-        const rx = Math.sqrt(intensity / Math.PI) * 1.15;
-        const ry = rx * 0.76;
-        const norm = (fu * fu) / Math.max(0.002, rx * rx) + (fv * fv) / Math.max(0.002, ry * ry);
-        return norm <= 1 ? 1 : 0;
-      }
-
-      // Circle dot screen
-      const radius = Math.sqrt(intensity / Math.PI) * 1.05;
-      const dist = Math.sqrt(fu * fu + fv * fv);
-      return dist <= radius ? 1 : 0;
+    function rgbToHex(rgb) {
+      return rgb
+        .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0").toUpperCase())
+        .join("");
     }
 
-    // =========================================================================
-    // SEPARATION ENGINE (SPOT CIE LAB OR 4-COLOR CMYK RASTER)
-    // =========================================================================
-    function runSeparation() {
-      if (!state.origImageData) return;
-      dom.statusPill.classList.remove('hidden');
+    /**
+     * Ekstraksi DPI dari header JPEG (JFIF) atau PNG (pHYs).
+     */
+    function extractImageDpi(arrayBuffer, mimeType) {
+      try {
+        const view = new DataView(arrayBuffer);
+        if (mimeType === "image/png" || (view.byteLength > 8 && view.getUint32(0) === 0x89504e47)) {
+          let offset = 8;
+          while (offset + 12 <= view.byteLength) {
+            const len = view.getUint32(offset);
+            const type = view.getUint32(offset + 4);
+            if (type === 0x70485973 && len >= 9) { // 'pHYs'
+              const ppuX = view.getUint32(offset + 8);
+              const unit = view.getUint8(offset + 16);
+              if (unit === 1 && ppuX > 0) {
+                return Math.max(72, Math.round(ppuX * 0.0254));
+              }
+            }
+            offset += 12 + len;
+          }
+        } else if (view.byteLength > 18 && view.getUint16(0) === 0xffd8) {
+          let offset = 2;
+          while (offset + 4 <= view.byteLength) {
+            const marker = view.getUint16(offset);
+            if (marker === 0xffe0) {
+              const segLen = view.getUint16(offset + 2);
+              if (offset + 16 <= view.byteLength &&
+                  view.getUint32(offset + 4) === 0x4a464946) { // 'JFIF'
+                const units = view.getUint8(offset + 11);
+                const xDensity = view.getUint16(offset + 12);
+                if (units === 1 && xDensity > 0) return xDensity;
+                if (units === 2 && xDensity > 0) return Math.round(xDensity * 2.54);
+              }
+              offset += 2 + segLen;
+            } else if ((marker & 0xff00) === 0xff00 && marker !== 0xffda) {
+              if (offset + 4 > view.byteLength) break;
+              offset += 2 + view.getUint16(offset + 2);
+            } else {
+              break;
+            }
+          }
+        }
+      } catch (e) {
+        // Abaikan jika header tidak standar
+      }
+      return 300;
+    }
+
+    function selectPreset(presetKey) {
+      appState.currentPreset = presetKey;
+      appState.uploadedImage = null;
+
+      const labels = {
+        streetwear: { title: "Streetwear Harimau", file: "contoh_streetwear_harimau.png" },
+        vintage: { title: "Vintage Badge", file: "contoh_vintage_badge.png" },
+        chroma: { title: "High-Chroma Floral", file: "contoh_high_chroma_floral.png" }
+      };
+      const info = labels[presetKey] || labels.streetwear;
+      appState.fileName = info.file;
+      appState.detectedMode = "RGB";
+      appState.hasIccProfile = false;
+
+      dom.inputFilePath.value = info.file;
+      dom.activePresetBadge.textContent = info.title;
+      syncOutputFolderPath();
+
+      dom.presetBtns.forEach((btn) => {
+        if (btn.dataset.preset === presetKey) {
+          btn.classList.remove("border", "border-slate-200");
+          btn.classList.add("border-2", "border-indigo-500");
+        } else {
+          btn.classList.remove("border-2", "border-indigo-500");
+          btn.classList.add("border", "border-slate-200");
+        }
+      });
+    }
+
+    // Proses utama pemisahan warna
+    async function runColorSeparation() {
+      if (appState.isRunning) return;
+      appState.isRunning = true;
+      dom.btnStart.disabled = true;
+      dom.btnStartLabel.textContent = "Memproses...";
+      setProgress(0.02);
+
+      const yieldFrame = () => new Promise((r) => setTimeout(r, 16));
+
+      try {
+        const k = Math.max(2, Math.min(64, parseInt(dom.inputK.value, 10) || 16));
+        const boost = Math.max(1, Math.min(8, parseInt(dom.inputBoost.value, 10) || 3));
+        const convMode = dom.selectCmyk.value;
+        const sepMode = dom.selectSepMode.value;
+        const rasterLpi = Math.max(10, Math.min(150, parseFloat(dom.inputRasterLpi.value) || 45));
+        const rasterAngle = parseFloat(dom.inputRasterAngle.value) || 0;
+        const rasterShape = dom.selectRasterShape.value || "round";
+        const rasterDpi = Math.max(72, Math.min(1200, parseInt(dom.inputRasterDpi.value, 10) || appState.dpi || 300));
+        const solidThreshold = Math.max(50, Math.min(100, parseInt(dom.inputSolidThreshold.value, 10) || 85));
+
+        appState.sepMode = sepMode;
+        appState.rasterLpi = rasterLpi;
+        appState.rasterAngle = rasterAngle;
+        appState.rasterShape = rasterShape;
+        appState.rasterDpi = rasterDpi;
+        appState.solidThreshold = solidThreshold;
+        if (sepMode === "raster") {
+          appState.dpi = rasterDpi;
+        }
+
+        dom.inputK.value = k;
+        dom.inputBoost.value = boost;
+        dom.inputRasterLpi.value = rasterLpi;
+        dom.inputRasterDpi.value = rasterDpi;
+        updateRasterOptionUI();
+
+        appendLog("Membuka file...");
+        await yieldFrame();
+
+        if (appState.uploadedImage) {
+          const img = appState.uploadedImage;
+          const W = img.naturalWidth || img.width;
+          const H = img.naturalHeight || img.height;
+          dom.workCanvas.width = W;
+          dom.workCanvas.height = H;
+          const ctx = dom.workCanvas.getContext("2d", { willReadFrequently: true });
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+        } else {
+          renderPresetToWorkCanvas(appState.currentPreset);
+        }
+
+        const W = dom.workCanvas.width;
+        const H = dom.workCanvas.height;
+        appState.width = W;
+        appState.height = H;
+        const totalPixels = W * H;
+
+        appendLog(`Ukuran ${W} x ${H} px (${appState.dpi} DPI), mode ${appState.detectedMode}.`);
+        setProgress(0.06);
+        await yieldFrame();
+
+        if (convMode === "icc") {
+          appendLog(
+            appState.hasIccProfile
+              ? "Konversi warna memakai profil ICC bawaan file."
+              : "File tidak punya profil ICC, pakai konversi mentah.",
+            appState.hasIccProfile ? "info" : "warn"
+          );
+        } else {
+          appendLog("Konversi warna mentah (seperti tampilan Picasa).");
+        }
+        setProgress(0.16);
+        await yieldFrame();
+
+        const workCtx = dom.workCanvas.getContext("2d", { willReadFrequently: true });
+        const imgData = workCtx.getImageData(0, 0, W, H);
+        const rgba = imgData.data;
+
+        appendLog(`Menghitung ${k} warna (Lab berbobot, boost=${boost})...`);
+        setProgress(0.24);
+        await yieldFrame();
+
+        const { centers, colors } = computeLabPalette(rgba, W, H, k, boost);
+        const weightedCenters = centers.map((c) => [
+          c[0] * LAB_W[0],
+          c[1] * LAB_W[1],
+          c[2] * LAB_W[2]
+        ]);
+
+        setProgress(0.35);
+        appendLog(
+          sepMode === "raster"
+            ? `Menghitung raster halftone (${rasterLpi} LPI, sudut ${rasterAngle}°, titik ${rasterShape}, ${rasterDpi} DPI, padat ≥${solidThreshold}%)...`
+            : sepMode === "shading"
+            ? "Menghitung gradasi alpha shading per tinta (siap raster halftone)..."
+            : "Membagi piksel blok solid ke tiap warna..."
+        );
+        await yieldFrame();
+
+        // Alokasikan mask alpha per layer (0..255)
+        const layerMasks = Array.from({ length: k }, () => new Uint8Array(totalPixels));
+        const labCache = new Map();
+        const areaSum = new Float64Array(k);
+
+        const chunkRows = Math.max(32, Math.floor(180000 / Math.max(1, W)));
+        for (let yStart = 0; yStart < H; yStart += chunkRows) {
+          const yEnd = Math.min(H, yStart + chunkRows);
+          for (let y = yStart; y < yEnd; y++) {
+            const rowOffset = y * W;
+            for (let x = 0; x < W; x++) {
+              const pIdx = rowOffset + x;
+              const i = pIdx * 4;
+              const srcAlpha = rgba[i + 3];
+              if (srcAlpha === 0) continue;
+
+              const r = rgba[i];
+              const g = rgba[i + 1];
+              const b = rgba[i + 2];
+              const key = (r << 16) | (g << 8) | b;
+
+              let weights = labCache.get(key);
+              if (weights === undefined) {
+                const lab = rgbToLab(r, g, b);
+                const wl = lab[0] * LAB_W[0];
+                const wa = lab[1] * LAB_W[1];
+                const wb = lab[2] * LAB_W[2];
+
+                if (sepMode === "solid") {
+                  let minD = Infinity;
+                  let bestIdx = 0;
+                  for (let c = 0; c < k; c++) {
+                    const wc = weightedCenters[c];
+                    const dl = wl - wc[0];
+                    const da = wa - wc[1];
+                    const db = wb - wc[2];
+                    const d = dl * dl + da * da + db * db;
+                    if (d < minD) {
+                      minD = d;
+                      bestIdx = c;
+                    }
+                  }
+                  weights = [[bestIdx, 255]];
+                } else {
+                  const dists = new Array(k);
+                  let exactIdx = -1;
+                  for (let c = 0; c < k; c++) {
+                    const wc = weightedCenters[c];
+                    const dl = wl - wc[0];
+                    const da = wa - wc[1];
+                    const db = wb - wc[2];
+                    const d = Math.sqrt(dl * dl + da * da + db * db);
+                    if (d < 1.2) exactIdx = c;
+                    dists[c] = { c, d };
+                  }
+
+                  if (exactIdx !== -1) {
+                    weights = [[exactIdx, 255]];
+                  } else {
+                    dists.sort((u, v) => u.d - v.d);
+                    const topN = Math.min(3, k);
+                    const d0 = dists[0].d;
+                    const active = [dists[0]];
+                    for (let t = 1; t < topN; t++) {
+                      if (dists[t].d <= d0 * 2.6 + 18) {
+                        active.push(dists[t]);
+                      }
+                    }
+                    if (active.length === 1) {
+                      weights = [[active[0].c, 255]];
+                    } else {
+                      let wSum = 0;
+                      const rawW = active.map((item) => {
+                        const w = 1 / Math.pow(item.d + 0.001, 2.4);
+                        wSum += w;
+                        return w;
+                      });
+                      weights = [];
+                      for (let t = 0; t < active.length; t++) {
+                        const alphaVal = Math.round((rawW[t] / wSum) * 255);
+                        if (alphaVal >= 3) {
+                          weights.push([active[t].c, alphaVal]);
+                        }
+                      }
+                      if (weights.length === 0) {
+                        weights = [[active[0].c, 255]];
+                      }
+                    }
+                  }
+                }
+                labCache.set(key, weights);
+              }
+
+              const alphaScale = srcAlpha / 255;
+              for (let wIdx = 0; wIdx < weights.length; wIdx++) {
+                const cIdx = weights[wIdx][0];
+                const aVal = Math.round(weights[wIdx][1] * alphaScale);
+                if (aVal > 0) {
+                  layerMasks[cIdx][pIdx] = aVal;
+                  areaSum[cIdx] += aVal / 255;
+                }
+              }
+            }
+          }
+          setProgress(0.35 + 0.30 * (yEnd / H));
+          await yieldFrame();
+        }
+
+        // Jika mode "raster", konversi gradasi shading menjadi titik raster biner (0 atau 255)
+        if (sepMode === "raster") {
+          const shapeNames = { round: "Bulat", ellipse: "Elips", line: "Garis" };
+          appendLog(
+            `Merender titik raster ${shapeNames[rasterShape] || rasterShape} pada ${k} layer...`
+          );
+          for (let c = 0; c < k; c++) {
+            layerMasks[c] = applyHalftoneRasterMask(layerMasks[c], W, H, {
+              lpi: rasterLpi,
+              angle: rasterAngle,
+              shape: rasterShape,
+              printDpi: rasterDpi,
+              solidThreshold
+            });
+            let countSolid = 0;
+            const m = layerMasks[c];
+            for (let p = 0; p < totalPixels; p++) {
+              if (m[p] > 0) countSolid++;
+            }
+            areaSum[c] = countSolid;
+            if (c % 4 === 3) await yieldFrame();
+          }
+        }
+
+        // Render preview gabungan (_preview.png) dari komposisi seluruh layer
+        dom.canvasPreview.width = W;
+        dom.canvasPreview.height = H;
+        const prevCtx = dom.canvasPreview.getContext("2d");
+        const prevImg = prevCtx.createImageData(W, H);
+        const pData = prevImg.data;
+        for (let p = 0; p < totalPixels; p++) {
+          let accR = 0;
+          let accG = 0;
+          let accB = 0;
+          let accA = 0;
+          for (let c = 0; c < k; c++) {
+            const a = layerMasks[c][p];
+            if (a > 0) {
+              const col = colors[c];
+              accR += col[0] * a;
+              accG += col[1] * a;
+              accB += col[2] * a;
+              accA += a;
+            }
+          }
+          const o = p * 4;
+          if (accA > 0) {
+            pData[o] = Math.min(255, Math.round(accR / accA));
+            pData[o + 1] = Math.min(255, Math.round(accG / accA));
+            pData[o + 2] = Math.min(255, Math.round(accB / accA));
+            pData[o + 3] = Math.min(255, accA);
+          } else {
+            pData[o + 3] = 0;
+          }
+        }
+        prevCtx.putImageData(prevImg, 0, 0);
+        const rawBase = (dom.inputFilePath.value || appState.fileName).split(/[\\/]/).pop().replace(/\.[^/.]+$/, "") || "hasil";
+        dom.btnDownloadPreview.href = dom.canvasPreview.toDataURL("image/png");
+        dom.btnDownloadPreview.download = `${rawBase}_preview.png`;
+
+        // Buat tiap layer PNG transparan resolusi penuh
+        const digits = Math.max(2, String(k).length);
+        const layers = [];
+        const layerCanvas = document.createElement("canvas");
+        layerCanvas.width = W;
+        layerCanvas.height = H;
+        const layerCtx = layerCanvas.getContext("2d");
+
+        for (let idx = 0; idx < k; idx++) {
+          const rgb = colors[idx];
+          const hex = rgbToHex(rgb);
+          const suffix =
+            sepMode === "raster"
+              ? `raster_${rasterLpi}lpi`
+              : sepMode === "shading"
+              ? "shading"
+              : "warna";
+          const layerFileName = `${String(idx + 1).padStart(digits, "0")}_${suffix}_${hex}.png`;
+          appendLog(`Menulis layer ${idx + 1}/${k}  (#${hex})`);
+
+          const outImg = layerCtx.createImageData(W, H);
+          const oData = outImg.data;
+          const mask = layerMasks[idx];
+
+          for (let p = 0; p < totalPixels; p++) {
+            const o = p * 4;
+            oData[o] = rgb[0];
+            oData[o + 1] = rgb[1];
+            oData[o + 2] = rgb[2];
+            oData[o + 3] = mask[p];
+          }
+          layerCtx.putImageData(outImg, 0, 0);
+
+          const effectivePixels = Math.round(areaSum[idx]);
+          const sharePct = totalPixels > 0 ? (areaSum[idx] / totalPixels) * 100 : 0;
+          layers.push({
+            index: idx,
+            hex,
+            rgb,
+            lab: centers[idx],
+            pixelCount: effectivePixels,
+            sharePct,
+            fileName: layerFileName,
+            dataUrl: layerCanvas.toDataURL("image/png"),
+            mask
+          });
+
+          setProgress(0.65 + 0.33 * ((idx + 1) / k));
+          await yieldFrame();
+        }
+
+        appState.layers = layers;
+        appState.listText = layers
+          .map((l, i) => `${String(i + 1).padStart(digits, "0")}  #${l.hex}`)
+          .join("\n") + "\n";
+
+        renderResultsUI();
+        setProgress(1.0);
+        appendLog(`Selesai. ${k} file PNG & .PSD siap diunduh (${W}×${H} px, ${appState.dpi} DPI).`, "success");
+        showToast(`Pemisahan ${k} warna selesai pada resolusi penuh ${W}×${H} px.`, "Selesai");
+      } catch (err) {
+        console.error(err);
+        appendLog(`Terjadi kesalahan: ${err.message || err}`, "error");
+        showToast("Gagal memproses pemisahan warna.", "Error", "error");
+      } finally {
+        appState.isRunning = false;
+        dom.btnStart.disabled = false;
+        dom.btnStartLabel.textContent = "Mulai pisah warna";
+      }
+    }
+
+    function renderResultsUI() {
+      const { layers, width, height, dpi, sepMode, rasterLpi, rasterAngle, rasterShape, solidThreshold } = appState;
+      dom.layerCountLabel.textContent = layers.length;
+
+      const shapeLabelMap = { round: "Bulat", ellipse: "Elips", line: "Garis" };
+      const modeBadgeText =
+        sepMode === "raster"
+          ? `Raster ${rasterLpi} LPI • ${rasterAngle}° • ${shapeLabelMap[rasterShape] || rasterShape} • Padat ≥${solidThreshold}%`
+          : sepMode === "shading"
+          ? "Shading Gradasi (Siap Raster)"
+          : "Blok Solid";
+
+      dom.resultMetaBadges.innerHTML = `
+        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-slate-700">${width} × ${height} px</span>
+        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-slate-700">${dpi} DPI</span>
+        <span class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700">${modeBadgeText}</span>
+        <span class="rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-semibold text-indigo-700">${layers.length} Warna</span>
+      `;
+
+      // Daftar warna kompak memanjang ke samping (daftar_warna.txt)
+      dom.colorListContainer.innerHTML = "";
+      layers.forEach((layer, idx) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/70 px-1.5 py-0.5 text-left transition cursor-pointer";
+        chip.title = `${String(idx + 1).padStart(2, "0")} #${layer.hex} (${layer.sharePct.toFixed(1)}%) — Klik untuk periksa layer`;
+        chip.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-xs border border-slate-300 shrink-0" style="background-color: #${layer.hex};"></span>
+          <span class="font-mono-code text-[10px] font-semibold text-slate-700">#${layer.hex}</span>
+        `;
+        chip.addEventListener("click", () => inspectLayer(idx));
+        dom.colorListContainer.appendChild(chip);
+      });
+
+      // Grid kartu layer PNG transparan
+      dom.layersGrid.innerHTML = "";
+      layers.forEach((layer, idx) => {
+        const card = document.createElement("div");
+        card.dataset.layerIdx = idx;
+        card.className = "layer-card group rounded-xl border border-slate-200 bg-white hover:border-indigo-400 p-2.5 transition flex flex-col justify-between cursor-pointer";
+        card.innerHTML = `
+          <div>
+            <div class="checkerboard rounded-lg border border-slate-200 h-28 flex items-center justify-center overflow-hidden p-1.5">
+              <img src="${layer.dataUrl}" alt="${layer.fileName}" class="max-w-full max-h-full object-contain" />
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-3.5 h-3.5 rounded border border-slate-300 shrink-0" style="background-color: #${layer.hex};"></span>
+                <span class="font-mono-code text-xs font-bold text-slate-800 truncate">#${layer.hex}</span>
+              </div>
+              <span class="font-mono-code text-[10px] text-slate-500">${layer.sharePct.toFixed(1)}%</span>
+            </div>
+            <div class="text-[10px] font-mono-code text-slate-500 truncate mt-0.5">${layer.fileName}</div>
+          </div>
+          <a
+            href="${layer.dataUrl}"
+            download="${layer.fileName}"
+            class="mt-2 block text-center rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-slate-700 text-[11px] font-medium py-1.5 transition"
+          >
+            Unduh PNG
+          </a>
+        `;
+        card.addEventListener("click", (e) => {
+          if (e.target.tagName.toLowerCase() === "a") return;
+          inspectLayer(idx);
+        });
+        dom.layersGrid.appendChild(card);
+      });
+
+      if (layers.length > 0) {
+        inspectLayer(0);
+      }
+    }
+
+    function inspectLayer(idx) {
+      const layer = appState.layers[idx];
+      if (!layer) return;
+      appState.selectedLayerIdx = idx;
+
+      dom.inspectorSwatch.style.backgroundColor = `#${layer.hex}`;
+      dom.inspectorTitle.textContent = layer.fileName;
+      const modeDesc =
+        appState.sepMode === "raster"
+          ? `Raster Biner ${appState.rasterLpi} LPI (${appState.rasterAngle}°, ${appState.rasterShape}, padat ≥${appState.solidThreshold}%)`
+          : appState.sepMode === "shading"
+          ? "Gradasi Alpha 0–255 siap raster"
+          : "Blok Solid 100%";
+      dom.inspectorDetail.textContent = `RGB(${layer.rgb.join(", ")}) • Cakupan tinta ${layer.sharePct.toFixed(2)}% (${modeDesc})`;
+      dom.btnDownloadActiveLayer.href = layer.dataUrl;
+      dom.btnDownloadActiveLayer.download = layer.fileName;
+
+      const W = appState.width;
+      const H = appState.height;
+      dom.canvasInspector.width = W;
+      dom.canvasInspector.height = H;
+      const ctx = dom.canvasInspector.getContext("2d");
+      const outImg = ctx.createImageData(W, H);
+      const oData = outImg.data;
+      const [r, g, b] = layer.rgb;
+      const mask = layer.mask;
+
+      if (appState.halftonePreview && appState.sepMode !== "raster") {
+        const simMask = applyHalftoneRasterMask(mask, W, H, {
+          lpi: appState.rasterLpi,
+          angle: appState.rasterAngle,
+          shape: appState.rasterShape,
+          printDpi: appState.rasterDpi,
+          solidThreshold: appState.solidThreshold
+        });
+        for (let p = 0; p < W * H; p++) {
+          const o = p * 4;
+          oData[o] = r;
+          oData[o + 1] = g;
+          oData[o + 2] = b;
+          oData[o + 3] = simMask[p];
+        }
+      } else {
+        for (let p = 0; p < W * H; p++) {
+          const o = p * 4;
+          oData[o] = r;
+          oData[o + 1] = g;
+          oData[o + 2] = b;
+          oData[o + 3] = mask[p];
+        }
+      }
+      ctx.putImageData(outImg, 0, 0);
+
+      document.querySelectorAll(".layer-card").forEach((el) => {
+        if (Number(el.dataset.layerIdx) === idx) {
+          el.classList.add("ring-2", "ring-indigo-500", "border-indigo-500");
+        } else {
+          el.classList.remove("ring-2", "ring-indigo-500", "border-indigo-500");
+        }
+      });
+    }
+
+    /**
+     * Pembangkit berkas Adobe Photoshop (.PSD) 8-bit RGB berlapis
+     * yang patuh penuh terhadap spesifikasi biner Adobe Photoshop File Format
+     * (kompatibel di semua versi Photoshop CS / CC / CS6 / lama).
+     */
+    function buildLayeredPsdBlob(width, height, dpi, layers) {
+      const totalPixels = width * height;
+
+      function packBitsEncodePlane(planeBytes) {
+        const rowOffsets = new Uint16Array(height);
+        const encodedRows = [];
+        let totalEncodedBytes = 0;
+
+        for (let y = 0; y < height; y++) {
+          const rowStart = y * width;
+          const out = [];
+          let i = 0;
+          while (i < width) {
+            let runLen = 1;
+            while (
+              i + runLen < width &&
+              runLen < 128 &&
+              planeBytes[rowStart + i + runLen] === planeBytes[rowStart + i]
+            ) {
+              runLen++;
+            }
+            if (runLen >= 3) {
+              out.push((257 - runLen) & 0xff, planeBytes[rowStart + i]);
+              i += runLen;
+            } else {
+              const litStart = i;
+              let litLen = 0;
+              while (i < width && litLen < 128) {
+                let nextRun = 1;
+                while (
+                  i + nextRun < width &&
+                  nextRun < 3 &&
+                  planeBytes[rowStart + i + nextRun] === planeBytes[rowStart + i]
+                ) {
+                  nextRun++;
+                }
+                if (nextRun >= 3 && litLen > 0) break;
+                i++;
+                litLen++;
+              }
+              out.push((litLen - 1) & 0xff);
+              for (let k = 0; k < litLen; k++) {
+                out.push(planeBytes[rowStart + litStart + k]);
+              }
+            }
+          }
+          const rowArr = new Uint8Array(out);
+          rowOffsets[y] = rowArr.length;
+          encodedRows.push(rowArr);
+          totalEncodedBytes += rowArr.length;
+        }
+
+        const result = new Uint8Array(2 + height * 2 + totalEncodedBytes);
+        const dv = new DataView(result.buffer);
+        dv.setUint16(0, 1); // Compression = 1 (RLE)
+        for (let y = 0; y < height; y++) {
+          dv.setUint16(2 + y * 2, rowOffsets[y]);
+        }
+        let ptr = 2 + height * 2;
+        for (let y = 0; y < height; y++) {
+          result.set(encodedRows[y], ptr);
+          ptr += encodedRows[y].length;
+        }
+        return result;
+      }
+
+      const psdLayers = [...layers].reverse();
+      const layerCount = psdLayers.length;
+
+      const layerRecords = psdLayers.map((layer) => {
+        const origNum = String(layer.index + 1).padStart(2, "0");
+        const layerName = `${origNum}_Warna_${layer.hex}`;
+
+        const planeA = layer.mask;
+        const planeR = new Uint8Array(totalPixels).fill(layer.rgb[0]);
+        const planeG = new Uint8Array(totalPixels).fill(layer.rgb[1]);
+        const planeB = new Uint8Array(totalPixels).fill(layer.rgb[2]);
+
+        const encA = packBitsEncodePlane(planeA);
+        const encR = packBitsEncodePlane(planeR);
+        const encG = packBitsEncodePlane(planeG);
+        const encB = packBitsEncodePlane(planeB);
+
+        const asciiBytes = new TextEncoder().encode(layerName.slice(0, 250));
+        const rawPascalLen = 1 + asciiBytes.length;
+        const paddedPascalLen = (rawPascalLen + 3) & ~3;
+        const pascalBuf = new Uint8Array(paddedPascalLen);
+        pascalBuf[0] = asciiBytes.length;
+        pascalBuf.set(asciiBytes, 1);
+
+        const u16Len = layerName.length;
+        const luniDataLen = 4 + u16Len * 2;
+        const paddedLuniDataLen = (luniDataLen + 3) & ~3;
+        const luniBuf = new Uint8Array(12 + paddedLuniDataLen);
+        const luniDv = new DataView(luniBuf.buffer);
+        luniBuf.set([0x38, 0x42, 0x49, 0x4d, 0x6c, 0x75, 0x6e, 0x69], 0); // '8BIMluni'
+        luniDv.setUint32(8, paddedLuniDataLen);
+        luniDv.setUint32(12, u16Len);
+        for (let c = 0; c < u16Len; c++) {
+          luniDv.setUint16(16 + c * 2, layerName.charCodeAt(c));
+        }
+
+        const extraDataLen = 4 + 4 + pascalBuf.length + luniBuf.length;
+        const recordSize = 16 + 2 + 24 + 12 + 4 + extraDataLen;
+        const recBuf = new Uint8Array(recordSize);
+        const rdv = new DataView(recBuf.buffer);
+
+        rdv.setInt32(0, 0);
+        rdv.setInt32(4, 0);
+        rdv.setInt32(8, height);
+        rdv.setInt32(12, width);
+        rdv.setUint16(16, 4);
+
+        const chInfos = [
+          { id: -1, len: encA.length },
+          { id: 0,  len: encR.length },
+          { id: 1,  len: encG.length },
+          { id: 2,  len: encB.length }
+        ];
+        chInfos.forEach((ch, idx) => {
+          const base = 18 + idx * 6;
+          rdv.setInt16(base, ch.id);
+          rdv.setUint32(base + 2, ch.len);
+        });
+
+        recBuf.set([0x38, 0x42, 0x49, 0x4d], 42); // '8BIM'
+        recBuf.set([0x6e, 0x6f, 0x72, 0x6d], 46); // 'norm'
+        recBuf[50] = 255;
+        recBuf[51] = 0;
+        recBuf[52] = 0;
+        recBuf[53] = 0;
+        rdv.setUint32(54, extraDataLen);
+
+        let p = 58;
+        rdv.setUint32(p, 0); p += 4;
+        rdv.setUint32(p, 0); p += 4;
+        recBuf.set(pascalBuf, p); p += pascalBuf.length;
+        recBuf.set(luniBuf, p);
+
+        return {
+          recBuf,
+          channels: [encA, encR, encG, encB]
+        };
+      });
+
+      let layerInfoContentLen = 2;
+      for (const lr of layerRecords) {
+        layerInfoContentLen += lr.recBuf.length;
+        for (const ch of lr.channels) layerInfoContentLen += ch.length;
+      }
+      const layerInfoPaddedLen = (layerInfoContentLen + 1) & ~1;
+      const layerMaskSectionLen = 4 + layerInfoPaddedLen + 4;
+
+      const resBlock = new Uint8Array(28);
+      const resDv = new DataView(resBlock.buffer);
+      resBlock.set([0x38, 0x42, 0x49, 0x4d], 0); // '8BIM'
+      resDv.setUint16(4, 0x03ed);
+      resDv.setUint16(6, 0);
+      resDv.setUint32(8, 16);
+      resDv.setUint32(12, Math.round(dpi * 65536));
+      resDv.setUint16(16, 1);
+      resDv.setUint16(18, 1);
+      resDv.setUint32(20, Math.round(dpi * 65536));
+      resDv.setUint16(24, 1);
+      resDv.setUint16(26, 1);
+
+      const prevCtx = dom.canvasPreview.getContext("2d");
+      const mergedRgba = prevCtx.getImageData(0, 0, width, height).data;
+      const compHeader = new Uint8Array(2);
+      const compR = new Uint8Array(totalPixels);
+      const compG = new Uint8Array(totalPixels);
+      const compB = new Uint8Array(totalPixels);
+      for (let i = 0; i < totalPixels; i++) {
+        const o = i * 4;
+        compR[i] = mergedRgba[o];
+        compG[i] = mergedRgba[o + 1];
+        compB[i] = mergedRgba[o + 2];
+      }
+
+      const fileHeader = new Uint8Array(26);
+      const hDv = new DataView(fileHeader.buffer);
+      fileHeader.set([0x38, 0x42, 0x50, 0x53], 0); // '8BPS'
+      hDv.setUint16(4, 1);
+      hDv.setUint16(12, 3);
+      hDv.setUint32(14, height);
+      hDv.setUint32(18, width);
+      hDv.setUint16(22, 8);
+      hDv.setUint16(24, 3);
+
+      const colorModeData = new Uint8Array(4);
+      const imgResSection = new Uint8Array(4 + resBlock.length);
+      new DataView(imgResSection.buffer).setUint32(0, resBlock.length);
+      imgResSection.set(resBlock, 4);
+
+      const layerAndMaskSection = new Uint8Array(4 + layerMaskSectionLen);
+      const lmDv = new DataView(layerAndMaskSection.buffer);
+      lmDv.setUint32(0, layerMaskSectionLen);
+      lmDv.setUint32(4, layerInfoPaddedLen);
+      lmDv.setInt16(8, layerCount);
+
+      let cursor = 10;
+      for (const lr of layerRecords) {
+        layerAndMaskSection.set(lr.recBuf, cursor);
+        cursor += lr.recBuf.length;
+      }
+      for (const lr of layerRecords) {
+        for (const ch of lr.channels) {
+          layerAndMaskSection.set(ch, cursor);
+          cursor += ch.length;
+        }
+      }
+
+      return new Blob(
+        [
+          fileHeader,
+          colorModeData,
+          imgResSection,
+          layerAndMaskSection,
+          compHeader,
+          compR,
+          compG,
+          compB
+        ],
+        { type: "application/octet-stream" }
+      );
+    }
+
+    // Kontrol Zoom & Pan pada Preview Gabungan
+    function applyPreviewTransform() {
+      dom.previewTransformLayer.style.transform = `translate(${appState.previewPanX}px, ${appState.previewPanY}px) scale(${appState.previewZoom})`;
+      dom.previewZoomLabel.textContent = `${Math.round(appState.previewZoom * 100)}%`;
+    }
+
+    function resetPreviewTransform() {
+      appState.previewZoom = 1;
+      appState.previewPanX = 0;
+      appState.previewPanY = 0;
+      applyPreviewTransform();
+    }
+
+    function setPreviewZoom(nextZoom, focalX = null, focalY = null) {
+      const clamped = Math.max(0.25, Math.min(12, nextZoom));
+      if (focalX !== null && focalY !== null) {
+        const rect = dom.previewViewport.getBoundingClientRect();
+        const cx = focalX - (rect.left + rect.width / 2);
+        const cy = focalY - (rect.top + rect.height / 2);
+        const ratio = clamped / appState.previewZoom;
+        appState.previewPanX = cx - (cx - appState.previewPanX) * ratio;
+        appState.previewPanY = cy - (cy - appState.previewPanY) * ratio;
+      }
+      appState.previewZoom = clamped;
+      applyPreviewTransform();
+    }
+
+    dom.previewViewport.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+        setPreviewZoom(appState.previewZoom * factor, e.clientX, e.clientY);
+      },
+      { passive: false }
+    );
+
+    dom.previewViewport.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      appState.isPanningPreview = true;
+      appState.panStartX = e.clientX - appState.previewPanX;
+      appState.panStartY = e.clientY - appState.previewPanY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!appState.isPanningPreview) return;
+      appState.previewPanX = e.clientX - appState.panStartX;
+      appState.previewPanY = e.clientY - appState.panStartY;
+      applyPreviewTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      appState.isPanningPreview = false;
+    });
+
+    dom.previewViewport.addEventListener("dblclick", resetPreviewTransform);
+    dom.btnPreviewZoomIn.addEventListener("click", () => setPreviewZoom(appState.previewZoom * 1.25));
+    dom.btnPreviewZoomOut.addEventListener("click", () => setPreviewZoom(appState.previewZoom / 1.25));
+    dom.btnPreviewZoomReset.addEventListener("click", resetPreviewTransform);
+
+    dom.inputFilePath.addEventListener("input", syncOutputFolderPath);
+
+    dom.btnCopyOut.addEventListener("click", () => {
+      copyToClipboard(dom.outputFolderPath.value, "Path folder hasil disalin ke clipboard.");
+    });
+
+    dom.presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectPreset(btn.dataset.preset);
+        runColorSeparation();
+      });
+    });
+
+    dom.btnStart.addEventListener("click", runColorSeparation);
+
+    dom.btnClearLog.addEventListener("click", () => {
+      dom.logConsole.innerHTML = "";
+    });
+
+    dom.btnCopyList.addEventListener("click", () => {
+      if (!appState.listText) {
+        showToast("Belum ada daftar warna untuk disalin.", "Info", "warn");
+        return;
+      }
+      copyToClipboard(appState.listText, "Isi daftar_warna.txt disalin ke clipboard.");
+    });
+
+    dom.btnDownloadList.addEventListener("click", () => {
+      if (!appState.listText) {
+        showToast("Jalankan pemisahan warna terlebih dahulu.", "Info", "warn");
+        return;
+      }
+      const blob = new Blob([appState.listText], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "daftar_warna.txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    dom.btnToggleBg.addEventListener("click", () => {
+      appState.darkBgMode = !appState.darkBgMode;
+      if (appState.darkBgMode) {
+        dom.inspectorStage.classList.remove("checkerboard");
+        dom.inspectorStage.classList.add("bg-slate-900");
+        dom.btnToggleBg.textContent = "Latar: Gelap";
+      } else {
+        dom.inspectorStage.classList.add("checkerboard");
+        dom.inspectorStage.classList.remove("bg-slate-900");
+        dom.btnToggleBg.textContent = "Latar: Catur";
+      }
+    });
+
+    dom.btnToggleHalftone.addEventListener("click", () => {
+      appState.halftonePreview = !appState.halftonePreview;
+      dom.btnToggleHalftone.textContent = appState.halftonePreview
+        ? "Cek Raster: On (45°)"
+        : "Cek Raster: Off";
+      if (appState.halftonePreview) {
+        dom.btnToggleHalftone.classList.remove("bg-indigo-50", "text-indigo-700");
+        dom.btnToggleHalftone.classList.add("bg-indigo-600", "text-white", "border-indigo-600");
+      } else {
+        dom.btnToggleHalftone.classList.add("bg-indigo-50", "text-indigo-700");
+        dom.btnToggleHalftone.classList.remove("bg-indigo-600", "text-white", "border-indigo-600");
+      }
+      inspectLayer(appState.selectedLayerIdx);
+    });
+
+    dom.selectSepMode.addEventListener("change", () => {
+      updateRasterOptionUI();
+      runColorSeparation();
+    });
+
+    [dom.inputRasterLpi, dom.inputRasterAngle, dom.selectRasterShape, dom.inputRasterDpi].forEach((el) => {
+      el.addEventListener("change", () => {
+        updateRasterOptionUI();
+        if (dom.selectSepMode.value === "raster") {
+          runColorSeparation();
+        }
+      });
+    });
+
+    dom.inputSolidThreshold.addEventListener("input", () => {
+      updateRasterOptionUI();
+    });
+    dom.inputSolidThreshold.addEventListener("change", () => {
+      updateRasterOptionUI();
+      if (dom.selectSepMode.value === "raster") {
+        runColorSeparation();
+      }
+    });
+
+    dom.btnDownloadPsd.addEventListener("click", () => {
+      if (appState.isExportingPsd) return;
+      if (!appState.layers || appState.layers.length === 0) {
+        showToast("Jalankan pemisahan warna terlebih dahulu sebelum mengunduh .PSD.", "Belum Ada Hasil", "warn");
+        return;
+      }
+
+      appState.isExportingPsd = true;
+      dom.btnDownloadPsd.disabled = true;
+      dom.btnPsdLabel.textContent = "Menyusun .PSD...";
+      dom.psdStatusHint.textContent = "Mengompresi kanal RGB & mask tiap layer (PackBits RLE)...";
 
       setTimeout(() => {
-        const { width: w, height: h, data } = state.origImageData;
-        const totalPixels = w * h;
-        const rasterMode = dom.rasterMode.value;
-        const lpi = parseFloat(dom.lpi.value);
-        const baseAngle = parseFloat(dom.angle.value);
-        const shape = dom.dotShape.value;
-        const dpi = parseFloat(dom.dpi.value);
-        const solidDelta = parseFloat(dom.solidDelta.value);
+        try {
+          const psdBlob = buildLayeredPsdBlob(
+            appState.width,
+            appState.height,
+            appState.dpi,
+            appState.layers
+          );
+          const rawBase =
+            (dom.inputFilePath.value || appState.fileName)
+              .split(/[\\/]/)
+              .pop()
+              .replace(/\.[^/.]+$/, "") || "separasi";
+          const psdName = `${rawBase}_separasi_${appState.layers.length}warna.psd`;
 
-        const layers = [];
+          const url = URL.createObjectURL(psdBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = psdName;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
 
-        if (state.mode === 'cmyk') {
-          const kBoost = parseFloat(dom.kBoost.value);
-          const inkGain = parseFloat(dom.inkGain.value);
-          const channels = [
-            { id: 'C', name: 'Cyan (Raster)', rgb: [0, 174, 239], angle: 15, key: 'c' },
-            { id: 'M', name: 'Magenta (Raster)', rgb: [236, 0, 140], angle: 75, key: 'm' },
-            { id: 'Y', name: 'Yellow (Raster)', rgb: [255, 242, 0], angle: 0, key: 'y' },
-            { id: 'K', name: 'Black (Raster)', rgb: [24, 23, 21], angle: 45, key: 'k' }
-          ];
-
-          const chCanvases = channels.map(ch => {
-            const colCanvas = document.createElement('canvas');
-            colCanvas.width = w; colCanvas.height = h;
-            const filmCanvas = document.createElement('canvas');
-            filmCanvas.width = w; filmCanvas.height = h;
-            return {
-              ...ch,
-              hex: rgbToHex(...ch.rgb),
-              colCtx: colCanvas.getContext('2d'),
-              filmCtx: filmCanvas.getContext('2d'),
-              colImg: colCanvas.getContext('2d').createImageData(w, h),
-              filmImg: filmCanvas.getContext('2d').createImageData(w, h),
-              count: 0
-            };
-          });
-
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = (y * w + x) * 4;
-              const a = data[idx + 3] / 255;
-              const cmyk = rgbToCmyk(data[idx], data[idx + 1], data[idx + 2], kBoost, inkGain);
-
-              for (const ch of chCanvases) {
-                const rawVal = cmyk[ch.key] * a;
-                let inkVal = rawVal;
-                if (rasterMode !== 'none') {
-                  const cov = sampleHalftoneCoverage(x, y, rawVal, lpi, ch.angle, dpi, shape);
-                  inkVal = cov > 0 ? Math.max(0.18, rawVal) : 0;
-                }
-                if (inkVal > 0.02) ch.count++;
-
-                const outIdx = idx;
-                ch.colImg.data[outIdx] = ch.rgb[0];
-                ch.colImg.data[outIdx + 1] = ch.rgb[1];
-                ch.colImg.data[outIdx + 2] = ch.rgb[2];
-                ch.colImg.data[outIdx + 3] = Math.round(inkVal * 255);
-
-                const filmTone = Math.round((1 - Math.min(1, inkVal)) * 255);
-                ch.filmImg.data[outIdx] = filmTone;
-                ch.filmImg.data[outIdx + 1] = filmTone;
-                ch.filmImg.data[outIdx + 2] = filmTone;
-                ch.filmImg.data[outIdx + 3] = 255;
-              }
-            }
-          }
-
-          for (const ch of chCanvases) {
-            ch.colCtx.putImageData(ch.colImg, 0, 0);
-            ch.filmCtx.putImageData(ch.filmImg, 0, 0);
-            layers.push({
-              id: ch.id,
-              name: ch.name,
-              hex: ch.hex,
-              rgb: ch.rgb,
-              areaPct: ((ch.count / totalPixels) * 100).toFixed(1),
-              canvas: ch.colCtx.canvas,
-              filmCanvas: ch.filmCtx.canvas
-            });
-          }
-        } else {
-          // SPOT COLOR MODE (CIE LAB + WEIGHTED K-MEANS)
-          const kCount = parseInt(dom.numColors.value, 10);
-          const brightQuota = parseInt(dom.brightQuota.value, 10);
-
-          const step = Math.max(1, Math.floor(Math.sqrt(totalPixels / 45000)));
-          const samples = [];
-          const brightSamples = [];
-
-          for (let y = 0; y < h; y += step) {
-            for (let x = 0; x < w; x += step) {
-              const idx = (y * w + x) * 4;
-              if (data[idx + 3] < 40) continue;
-              const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-              const lab = rgbToLab(r, g, b);
-              const chroma = Math.sqrt(lab[1] * lab[1] + lab[2] * lab[2]);
-              const item = { rgb: [r, g, b], lab, chroma };
-              samples.push(item);
-              if (chroma > 14 && lab[0] > 45) brightSamples.push(item);
-            }
-          }
-
-          const centroids = [];
-          const seedPool = brightSamples.length > 0 ? brightSamples : samples;
-          const brightSeeds = Math.min(brightQuota, Math.max(1, Math.floor(kCount * 0.6)));
-
-          for (let i = 0; i < kCount; i++) {
-            const pool = i < brightSeeds && seedPool.length > 0 ? seedPool : samples;
-            const pick = pool[Math.floor((i * pool.length) / Math.max(1, kCount))];
-            centroids.push(pick ? [...pick.lab] : [70, 0, 0]);
-          }
-
-          for (let iter = 0; iter < 8; iter++) {
-            const sums = centroids.map(() => [0, 0, 0, 0]);
-            for (const s of samples) {
-              let bestIdx = 0;
-              let bestDist = Infinity;
-              for (let c = 0; c < centroids.length; c++) {
-                const d = deltaE(s.lab, centroids[c]);
-                if (d < bestDist) { bestDist = d; bestIdx = c; }
-              }
-              const weight = 1 + (s.chroma / 55) * (brightQuota / 5);
-              sums[bestIdx][0] += s.lab[0] * weight;
-              sums[bestIdx][1] += s.lab[1] * weight;
-              sums[bestIdx][2] += s.lab[2] * weight;
-              sums[bestIdx][3] += weight;
-            }
-            for (let c = 0; c < centroids.length; c++) {
-              if (sums[c][3] > 0.001) {
-                centroids[c] = [
-                  sums[c][0] / sums[c][3],
-                  sums[c][1] / sums[c][3],
-                  sums[c][2] / sums[c][3]
-                ];
-              }
-            }
-          }
-
-          // Convert Lab centroids back to representative RGB
-          const paletteRgb = centroids.map(lab => {
-            let bestRgb = [180, 180, 180];
-            let bestD = Infinity;
-            for (const s of samples) {
-              const d = deltaE(s.lab, lab);
-              if (d < bestD) { bestD = d; bestRgb = s.rgb; }
-            }
-            return bestRgb;
-          });
-
-          const swatchObjs = paletteRgb.map((rgb, idx) => {
-            const colCanvas = document.createElement('canvas');
-            colCanvas.width = w; colCanvas.height = h;
-            const filmCanvas = document.createElement('canvas');
-            filmCanvas.width = w; filmCanvas.height = h;
-            return {
-              id: String(idx + 1).padStart(2, '0'),
-              name: `Warna ${String(idx + 1).padStart(2, '0')}`,
-              rgb,
-              lab: centroids[idx],
-              hex: rgbToHex(...rgb),
-              angle: (baseAngle + idx * 15) % 90,
-              colCtx: colCanvas.getContext('2d'),
-              filmCtx: filmCanvas.getContext('2d'),
-              colImg: colCanvas.getContext('2d').createImageData(w, h),
-              filmImg: filmCanvas.getContext('2d').createImageData(w, h),
-              count: 0
-            };
-          });
-
-          // Soft gradient/distance falloff assignment so gradients rasterize smoothly
-          const sigma = 26;
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = (y * w + x) * 4;
-              const alpha = data[idx + 3] / 255;
-              if (alpha <= 0.01) continue;
-
-              const lab = rgbToLab(data[idx], data[idx + 1], data[idx + 2]);
-              const weights = swatchObjs.map(sw => {
-                const d = deltaE(lab, sw.lab);
-                return Math.exp(-(d * d) / (2 * sigma * sigma));
-              });
-              const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-
-              let maxW = -1;
-              let dominantIdx = 0;
-              for (let c = 0; c < swatchObjs.length; c++) {
-                if (weights[c] > maxW) { maxW = weights[c]; dominantIdx = c; }
-              }
-              swatchObjs[dominantIdx].count++;
-
-              for (let c = 0; c < swatchObjs.length; c++) {
-                const sw = swatchObjs[c];
-                const d = deltaE(lab, sw.lab);
-                let strength = (weights[c] / sumW) * alpha;
-
-                if (rasterMode === 'none') {
-                  strength = d < solidDelta * 3.2 ? strength : 0;
-                } else if (rasterMode === 'gradient_only' && d < solidDelta) {
-                  strength = c === dominantIdx ? alpha : 0;
-                } else {
-                  const cov = sampleHalftoneCoverage(x, y, strength, lpi, sw.angle, dpi, shape);
-                  strength = cov > 0 ? Math.max(0.15, strength) : 0;
-                }
-
-                sw.colImg.data[idx] = sw.rgb[0];
-                sw.colImg.data[idx + 1] = sw.rgb[1];
-                sw.colImg.data[idx + 2] = sw.rgb[2];
-                sw.colImg.data[idx + 3] = Math.round(Math.min(1, strength) * 255);
-
-                const inkVal = Math.min(1, strength);
-                const filmTone = Math.round((1 - inkVal) * 255);
-                sw.filmImg.data[idx] = filmTone;
-                sw.filmImg.data[idx + 1] = filmTone;
-                sw.filmImg.data[idx + 2] = filmTone;
-                sw.filmImg.data[idx + 3] = 255;
-              }
-            }
-          }
-
-          for (const sw of swatchObjs) {
-            sw.colCtx.putImageData(sw.colImg, 0, 0);
-            sw.filmCtx.putImageData(sw.filmImg, 0, 0);
-            layers.push({
-              id: sw.id,
-              name: sw.name,
-              hex: sw.hex,
-              rgb: sw.rgb,
-              areaPct: ((sw.count / totalPixels) * 100).toFixed(1),
-              canvas: sw.colCtx.canvas,
-              filmCanvas: sw.filmCtx.canvas
-            });
-          }
+          dom.psdStatusHint.textContent = `Berhasil membuat ${psdName} (${(psdBlob.size / 1024).toFixed(1)} KB, ${appState.dpi} DPI).`;
+          appendLog(`Ekspor Photoshop berlapis selesai: ${psdName}`, "success");
+          showToast(`Berkas ${psdName} berhasil diunduh.`, "Ekspor .PSD Selesai");
+        } catch (err) {
+          console.error(err);
+          dom.psdStatusHint.textContent = "Gagal menyusun berkas .PSD.";
+          showToast(`Gagal membuat file .PSD: ${err.message}`, "Error", "error");
+        } finally {
+          appState.isExportingPsd = false;
+          dom.btnDownloadPsd.disabled = false;
+          dom.btnPsdLabel.textContent = "Unduh .PSD Berlapis";
         }
-
-        state.layers = layers;
-        if (state.isolatedIndex !== null && state.isolatedIndex >= layers.length) {
-          state.isolatedIndex = null;
-        }
-        renderPaletteStrip();
-        renderDisplayCanvas();
-        dom.statusPill.classList.add('hidden');
-      }, 25);
-    }
-
-    // =========================================================================
-    // PALETTE STRIP RENDERING (HORIZONTAL BESIDE DOWNLOAD BUTTONS)
-    // =========================================================================
-    function renderPaletteStrip() {
-      dom.paletteStrip.innerHTML = '';
-      dom.btnClearIsolate.classList.toggle('hidden', state.isolatedIndex === null);
-
-      state.layers.forEach((layer, idx) => {
-        const active = state.isolatedIndex === idx;
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border text-left transition ${
-          active
-            ? 'bg-[#181715] text-[#FAF8F4] border-[#181715]'
-            : 'bg-[#FAF8F4] text-[#181715] border-[#DDD6CA] hover:border-[#181715]/50'
-        }`;
-        chip.innerHTML = `
-          <span class="w-5 h-5 rounded-lg border border-black/15 shrink-0" style="background:${layer.hex}"></span>
-          <span class="leading-tight">
-            <span class="block text-[11px] font-mono-code font-semibold">${layer.id} · ${layer.hex}</span>
-            <span class="block text-[10px] ${active ? 'text-[#D6CFC4]' : 'text-[#66615A]'}">${layer.areaPct}% area</span>
-          </span>
-        `;
-        chip.addEventListener('click', () => {
-          state.isolatedIndex = state.isolatedIndex === idx ? null : idx;
-          renderPaletteStrip();
-          renderDisplayCanvas();
-        });
-        dom.paletteStrip.appendChild(chip);
-      });
-    }
-
-    // =========================================================================
-    // MAIN DISPLAY CANVAS RENDERER
-    // =========================================================================
-    function renderDisplayCanvas() {
-      const { width: w, height: h, view, fabricBg, isolatedIndex, layers } = state;
-
-      if (view === 'grid') {
-        const cols = Math.min(3, Math.max(1, layers.length));
-        const rows = Math.ceil(Math.max(1, layers.length) / cols);
-        dom.displayCanvas.width = w * cols;
-        dom.displayCanvas.height = h * rows;
-      } else {
-        dom.displayCanvas.width = w;
-        dom.displayCanvas.height = h;
-      }
-
-      const ctx = displayCtx;
-      ctx.clearRect(0, 0, dom.displayCanvas.width, dom.displayCanvas.height);
-
-      if (view === 'grid') {
-        const cols = Math.min(3, Math.max(1, layers.length));
-        layers.forEach((layer, i) => {
-          const gx = (i % cols) * w;
-          const gy = Math.floor(i / cols) * h;
-          if (fabricBg !== 'transparent') {
-            ctx.fillStyle = fabricBg;
-            ctx.fillRect(gx, gy, w, h);
-          } else {
-            ctx.fillStyle = '#FAF8F4';
-            ctx.fillRect(gx, gy, w, h);
-          }
-          ctx.drawImage(layer.canvas, gx, gy);
-          ctx.fillStyle = 'rgba(24,23,21,0.78)';
-          ctx.fillRect(gx + 18, gy + 18, 280, 44);
-          ctx.fillStyle = '#FAF8F4';
-          ctx.font = '600 22px "JetBrains Mono", monospace';
-          ctx.fillText(`${layer.id} ${layer.hex} (${layer.areaPct}%)`, gx + 30, gy + 47);
-        });
-        applyZoomPan();
-        return;
-      }
-
-      if (fabricBg !== 'transparent') {
-        ctx.fillStyle = fabricBg;
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      if (view === 'original' && state.origImageData) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
-        ctx.drawImage(tmp, 0, 0);
-        applyZoomPan();
-        return;
-      }
-
-      // Draw separated layers (isolated or all)
-      layers.forEach((layer, idx) => {
-        if (isolatedIndex !== null && isolatedIndex !== idx) return;
-        ctx.drawImage(layer.canvas, 0, 0);
-      });
-
-      if (view === 'split' && state.origImageData) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
-        const halfW = Math.floor(w / 2);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, halfW, h);
-        ctx.clip();
-        ctx.drawImage(tmp, 0, 0);
-        ctx.restore();
-
-        ctx.strokeStyle = '#181715';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(halfW, 0);
-        ctx.lineTo(halfW, h);
-        ctx.stroke();
-      }
-
-      applyZoomPan();
-    }
-
-    function applyZoomPan() {
-      dom.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
-      dom.stageInner.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
-    }
-
-    function fitToStage() {
-      const stageRect = dom.stage.getBoundingClientRect();
-      const pad = 36;
-      const scaleX = (stageRect.width - pad) / dom.displayCanvas.width;
-      const scaleY = (stageRect.height - pad) / dom.displayCanvas.height;
-      state.zoom = Math.max(0.08, Math.min(2, Math.min(scaleX, scaleY)));
-      const scaledW = dom.displayCanvas.width * state.zoom;
-      const scaledH = dom.displayCanvas.height * state.zoom;
-      state.panX = Math.max(12, (stageRect.width - scaledW) / 2);
-      state.panY = Math.max(12, (stageRect.height - scaledH) / 2);
-      applyZoomPan();
-    }
-
-    // =========================================================================
-    // EXPORTS (.TXT, .ZIP FILMS & PNGS, LAYERED .PSD)
-    // =========================================================================
-    function downloadFile(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
-    dom.btnTxt.addEventListener('click', () => {
-      const lines = [
-        'PISAH WARNA v2 — DAFTAR SEPARASI & RASTER',
-        `Mode: ${state.mode.toUpperCase()}`,
-        `Ukuran: ${state.width} x ${state.height} px`,
-        `LPI: ${dom.lpi.value} | Bentuk: ${dom.dotShape.value} | DPI: ${dom.dpi.value}`,
-        '----------------------------------------',
-        ...state.layers.map(l => `${l.id} | ${l.name} | HEX: ${l.hex} | Area: ${l.areaPct}%`)
-      ];
-      downloadFile(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'daftar_warna.txt');
+      }, 30);
     });
 
-    dom.btnZip.addEventListener('click', async () => {
-      if (typeof JSZip === 'undefined') return alert('JSZip belum termuat.');
-      const zip = new JSZip();
-      for (const layer of state.layers) {
-        const pngDataUrl = layer.canvas.toDataURL('image/png');
-        const filmDataUrl = layer.filmCanvas.toDataURL('image/png');
-        zip.file(`warna/${layer.id}_${layer.hex.replace('#', '')}.png`, pngDataUrl.split(',')[1], { base64: true });
-        zip.file(`film_afdruk/${layer.id}_film_bw.png`, filmDataUrl.split(',')[1], { base64: true });
-      }
-      const blob = await zip.generateAsync({ type: 'blob' });
-      downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.zip`);
+    // Inisialisasi awal
+    window.addEventListener("load", () => {
+      updateRasterOptionUI();
+      selectPreset("streetwear");
+      runColorSeparation();
     });
-
-    // Uncompressed PSD builder with full-res RGBA layers
-    function buildLayeredPsdBlob(w, h, layers) {
-      const chunks = [];
-      const pushU16 = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, false); chunks.push(b); };
-      const pushU32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, false); chunks.push(b); };
-      const pushStr = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); chunks.push(b); };
-
-      // Header (26 bytes)
-      pushStr('8BPS');
-      pushU16(1);
-      chunks.push(new Uint8Array(6));
-      pushU16(4); // RGBA
-      pushU32(h);
-      pushU32(w);
-      pushU16(8);
-      pushU16(3); // RGB
-
-      // Color mode data & Image resources (empty)
-      pushU32(0);
-      pushU32(0);
-
-      // Build Layer Info section
-      const layerRecords = [];
-      const channelImageBlocks = [];
-
-      for (const layer of layers) {
-        const imgData = layer.canvas.getContext('2d').getImageData(0, 0, w, h).data;
-        const rPlane = new Uint8Array(w * h);
-        const gPlane = new Uint8Array(w * h);
-        const bPlane = new Uint8Array(w * h);
-        const aPlane = new Uint8Array(w * h);
-
-        for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-          rPlane[p] = imgData[i];
-          gPlane[p] = imgData[i + 1];
-          bPlane[p] = imgData[i + 2];
-          aPlane[p] = imgData[i + 3];
-        }
-
-        const planes = [
-          { id: 0, data: rPlane },
-          { id: 1, data: gPlane },
-          { id: 2, data: bPlane },
-          { id: -1, data: aPlane }
-        ];
-
-        const recParts = [];
-        const rBuf = new Uint8Array(16);
-        const dv = new DataView(rBuf.buffer);
-        dv.setInt32(0, 0, false);
-        dv.setInt32(4, 0, false);
-        dv.setInt32(8, h, false);
-        dv.setInt32(12, w, false);
-        recParts.push(rBuf);
-
-        // 4 channels
-        const chHdr = new Uint8Array(24);
-        const chDv = new DataView(chHdr.buffer);
-        chDv.setUint16(0, 4, false);
-        const planeByteLen = 2 + w * h;
-        const ids = [0, 1, 2, -1];
-        for (let c = 0; c < 4; c++) {
-          chDv.setInt16(2 + c * 6, ids[c], false);
-          chDv.setUint32(4 + c * 6, planeByteLen, false);
-        }
-        recParts.push(chHdr);
-
-        // Blend signature + mode ('norm') + opacity + clipping + flags + filler
-        const blend = new Uint8Array(12);
-        blend.set([56, 66, 73, 77], 0); // '8BIM'
-        blend.set([110, 111, 114, 109], 4); // 'norm'
-        blend[8] = 255;
-        blend[9] = 0;
-        blend[10] = 0;
-        blend[11] = 0;
-        recParts.push(blend);
-
-        const title = `${layer.id} ${layer.hex}`;
-        const nameBytes = new Uint8Array(1 + title.length);
-        nameBytes[0] = Math.min(255, title.length);
-        for (let i = 0; i < nameBytes[0]; i++) nameBytes[1 + i] = title.charCodeAt(i);
-        const paddedNameLen = Math.ceil((nameBytes.length + 3) / 4) * 4;
-        const extraBlock = new Uint8Array(4 + paddedNameLen);
-        const exDv = new DataView(extraBlock.buffer);
-        exDv.setUint32(0, paddedNameLen, false);
-        extraBlock.set(nameBytes, 4);
-        recParts.push(extraBlock);
-
-        layerRecords.push(recParts);
-
-        for (const pl of planes) {
-          const chData = new Uint8Array(2 + w * h);
-          new DataView(chData.buffer).setUint16(0, 0, false); // raw uncompressed
-          chData.set(pl.data, 2);
-          channelImageBlocks.push(chData);
-        }
-      }
-
-      const flatRecords = layerRecords.flat();
-      const recordsSize = flatRecords.reduce((acc, b) => acc + b.length, 0);
-      const channelsSize = channelImageBlocks.reduce((acc, b) => acc + b.length, 0);
-
-      const countBytes = new Uint8Array(2);
-      new DataView(countBytes.buffer).setInt16(0, layers.length, false);
-      const rawLayerInfoLen = countBytes.length + recordsSize + channelsSize;
-      const paddedLayerInfoLen = Math.ceil(rawLayerInfoLen / 2) * 2;
-      const padExtra = paddedLayerInfoLen - rawLayerInfoLen;
-
-      const layerMaskSectionLen = 4 + paddedLayerInfoLen;
-      pushU32(layerMaskSectionLen);
-      pushU32(paddedLayerInfoLen);
-      chunks.push(countBytes, ...flatRecords, ...channelImageBlocks);
-      if (padExtra > 0) chunks.push(new Uint8Array(padExtra));
-
-      // Composite merged image data (uncompressed)
-      const compCanvas = document.createElement('canvas');
-      compCanvas.width = w; compCanvas.height = h;
-      const compCtx = compCanvas.getContext('2d');
-      layers.forEach(l => compCtx.drawImage(l.canvas, 0, 0));
-      const compData = compCtx.getImageData(0, 0, w, h).data;
-
-      pushU16(0); // Raw compression
-      for (let chIdx = 0; chIdx < 4; chIdx++) {
-        const plane = new Uint8Array(w * h);
-        for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-          plane[p] = compData[i + chIdx];
-        }
-        chunks.push(plane);
-      }
-
-      return new Blob(chunks, { type: 'image/vnd.adobe.photoshop' });
-    }
-
-    dom.btnPsd.addEventListener('click', () => {
-      if (!state.layers.length) return;
-      const blob = buildLayeredPsdBlob(state.width, state.height, state.layers);
-      downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.psd`);
-    });
-
-    // =========================================================================
-    // EVENT LISTENERS (MODE, CONTROLS, UPLOAD, PAN & ZOOM)
-    // =========================================================================
-    function setMode(newMode) {
-      state.mode = newMode;
-      state.isolatedIndex = null;
-      const isCmyk = newMode === 'cmyk';
-
-      dom.btnModeSpot.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-        !isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
-      }`;
-      dom.btnModeCMYK.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-        isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
-      }`;
-
-      dom.spotControls.classList.toggle('hidden', isCmyk);
-      dom.cmykControls.classList.toggle('hidden', !isCmyk);
-      dom.solidThresholdWrap.classList.toggle('hidden', isCmyk);
-      dom.sec1Title.textContent = isCmyk
-        ? '1. Separasi CMYK (Hanya Raster 4 Warna)'
-        : '1. Palet & Kuantisasi Warna (CIE Lab)';
-      dom.modePill.textContent = isCmyk ? 'CMYK 4CH' : 'CIE LAB';
-      dom.angleLabel.textContent = isCmyk ? 'Sudut Acuan (°)' : 'Sudut Titik (°)';
-
-      runSeparation();
-    }
-
-    dom.btnModeSpot.addEventListener('click', () => setMode('spot'));
-    dom.btnModeCMYK.addEventListener('click', () => setMode('cmyk'));
-
-    const sliderBindings = [
-      [dom.numColors, dom.numColorsVal, v => v],
-      [dom.brightQuota, dom.brightQuotaVal, v => v],
-      [dom.kBoost, dom.kBoostVal, v => `${v}%`],
-      [dom.inkGain, dom.inkGainVal, v => `${v}%`],
-      [dom.lpi, dom.lpiVal, v => v],
-      [dom.angle, dom.angleVal, v => `${v}°`],
-      [dom.dpi, dom.dpiVal, v => v],
-      [dom.solidDelta, dom.solidDeltaVal, v => Number(v).toFixed(1)]
-    ];
-
-    sliderBindings.forEach(([input, label, fmt]) => {
-      input.addEventListener('input', () => {
-        label.textContent = fmt(input.value);
-      });
-      input.addEventListener('change', runSeparation);
-    });
-
-    [dom.rasterMode, dom.dotShape].forEach(el => el.addEventListener('change', runSeparation));
-    dom.btnProcess.addEventListener('click', runSeparation);
-
-    function loadSample() {
-      state.width = 1600;
-      state.height = 1200;
-      state.origImageData = createGradientFlowerSample(1600, 1200);
-      dom.dimBadge.textContent = '1600 × 1200 px · 1:1 Asli';
-      runSeparation();
-      setTimeout(fitToStage, 60);
-    }
-
-    dom.btnSample.addEventListener('click', loadSample);
-
-    dom.fileInput.addEventListener('change', e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          state.width = img.naturalWidth;
-          state.height = img.naturalHeight;
-          const c = document.createElement('canvas');
-          c.width = state.width;
-          c.height = state.height;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          state.origImageData = ctx.getImageData(0, 0, state.width, state.height);
-          const mp = ((state.width * state.height) / 1e6).toFixed(2);
-          dom.dimBadge.textContent = `${state.width} × ${state.height} px (${mp} MP · 1:1 Asli)`;
-          runSeparation();
-          setTimeout(fitToStage, 60);
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    // View tabs
-    document.querySelectorAll('.view-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.view-tab').forEach(b => {
-          b.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]';
-        });
-        btn.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-[#181715] text-[#FAF8F4]';
-        state.view = btn.dataset.view;
-        renderDisplayCanvas();
-        fitToStage();
-      });
-    });
-
-    // Fabric background swatches
-    document.querySelectorAll('.bg-swatch').forEach(sw => {
-      sw.addEventListener('click', () => {
-        document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('ring-2', 'ring-[#181715]'));
-        sw.classList.add('ring-2', 'ring-[#181715]');
-        state.fabricBg = sw.dataset.bg;
-        renderDisplayCanvas();
-      });
-    });
-
-    dom.btnClearIsolate.addEventListener('click', () => {
-      state.isolatedIndex = null;
-      renderPaletteStrip();
-      renderDisplayCanvas();
-    });
-
-    // Zoom & Drag-to-Pan
-    document.getElementById('zoomIn').addEventListener('click', () => {
-      state.zoom = Math.min(3, state.zoom * 1.2);
-      applyZoomPan();
-    });
-    document.getElementById('zoomOut').addEventListener('click', () => {
-      state.zoom = Math.max(0.08, state.zoom / 1.2);
-      applyZoomPan();
-    });
-    document.getElementById('zoom100').addEventListener('click', () => {
-      state.zoom = 1;
-      applyZoomPan();
-    });
-    document.getElementById('zoomFit').addEventListener('click', fitToStage);
-
-    dom.stage.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      state.zoom = Math.max(0.08, Math.min(3, state.zoom * factor));
-      applyZoomPan();
-    }, { passive: false });
-
-    dom.stage.addEventListener('mousedown', e => {
-      state.isDragging = true;
-      state.dragStartX = e.clientX - state.panX;
-      state.dragStartY = e.clientY - state.panY;
-    });
-
-    window.addEventListener('mousemove', e => {
-      if (!state.isDragging) return;
-      state.panX = e.clientX - state.dragStartX;
-      state.panY = e.clientY - state.dragStartY;
-      applyZoomPan();
-    });
-
-    window.addEventListener('mouseup', () => {
-      state.isDragging = false;
-    });
-
-    window.addEventListener('resize', fitToStage);
-
-    // Initial boot
-    loadSample();
   </script>
 </body>
 </html>
