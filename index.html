@@ -372,30 +372,30 @@
               >
                 Reset
               </button>
-              <a
-                id="btn-download-preview"
-                href="#"
-                download="preview.png"
-                class="rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition"
-              >
-                Unduh Preview
-              </a>
-            </div>
-          </div>
-
-          <!-- Area Canvas Preview dengan Zoom & Geser -->
+          <!-- Area Canvas Preview dengan Zoom & Geser + Drag & Drop -->
           <div
             id="preview-viewport"
-            class="relative rounded-xl border border-slate-200 checkerboard h-[360px] sm:h-[420px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center justify-center"
+            class="relative rounded-xl border-2 border-dashed border-slate-200 hover:border-indigo-300 checkerboard h-[360px] sm:h-[420px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center justify-center transition-colors"
           >
+            <!-- Overlay saat file diseret masuk -->
+            <div
+              id="preview-drop-overlay"
+              class="hidden pointer-events-none absolute inset-0 z-20 bg-indigo-600/15 backdrop-blur-[1px] border-2 border-indigo-500 rounded-xl flex items-center justify-center"
+            >
+              <div class="rounded-2xl bg-white/95 px-5 py-3 shadow-lg border border-indigo-200 text-center">
+                <p class="text-xs sm:text-sm font-bold text-indigo-700">Lepaskan file gambar di sini</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Mendukung JPG, PNG, WebP resolusi penuh</p>
+              </div>
+            </div>
+
             <!-- Placeholder saat belum ada gambar -->
-            <div id="empty-upload-prompt" class="text-center px-6 py-8 max-w-sm space-y-2.5">
+            <div id="empty-upload-prompt" class="text-center px-6 py-8 max-w-sm space-y-2.5 cursor-pointer">
               <div class="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 mx-auto flex items-center justify-center font-bold text-lg">
                 +
               </div>
-              <p class="text-sm font-semibold text-slate-800">Pilih File Desain untuk Memulai</p>
+              <p class="text-sm font-semibold text-slate-800">Pilih atau Seret Gambar ke Sini</p>
               <p class="text-xs text-slate-500 leading-relaxed">
-                Klik tombol biru <strong class="text-indigo-600">Pilih...</strong> di sebelah kiri untuk mengunggah gambar JPG atau PNG resolusi penuh.
+                Tarik &amp; lepas (drag &amp; drop) file JPG/PNG langsung ke kotak ini, atau klik tombol biru <strong class="text-indigo-600">Pilih...</strong> di kiri.
               </p>
             </div>
 
@@ -682,24 +682,26 @@
       btnPreviewZoomReset: document.getElementById("btn-preview-zoom-reset"),
       btnDownloadPreview: document.getElementById("btn-download-preview"),
       previewViewport: document.getElementById("preview-viewport"),
+      previewDropOverlay: document.getElementById("preview-drop-overlay"),
       emptyUploadPrompt: document.getElementById("empty-upload-prompt"),
       previewTransformLayer: document.getElementById("preview-transform-layer"),
       previewHintPill: document.getElementById("preview-hint-pill"),
       canvasPreview: document.getElementById("canvas-preview"),
 
-      colorListContainer: document.getElementById("color-list-container"),
       btnDownloadList: document.getElementById("btn-download-list"),
       btnCopyList: document.getElementById("btn-copy-list"),
+      colorListContainer: document.getElementById("color-list-container"),
 
       inspectorSwatch: document.getElementById("inspector-swatch"),
       inspectorTitle: document.getElementById("inspector-title"),
       inspectorDetail: document.getElementById("inspector-detail"),
-      layerCountLabel: document.getElementById("layer-count-label"),
       btnToggleHalftone: document.getElementById("btn-toggle-halftone"),
       btnToggleBg: document.getElementById("btn-toggle-bg"),
       btnDownloadActiveLayer: document.getElementById("btn-download-active-layer"),
       inspectorStage: document.getElementById("inspector-stage"),
       canvasInspector: document.getElementById("canvas-inspector"),
+
+      layerCountLabel: document.getElementById("layer-count-label"),
       layersGrid: document.getElementById("layers-grid"),
 
       btnOpenDonate: document.getElementById("btn-open-donate"),
@@ -724,11 +726,79 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         dom.toastBox.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
-      }, 4000);
+      }, 4200);
     }
 
     dom.toastClose.addEventListener("click", () => {
       dom.toastBox.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
+    });
+
+    // Event unggah file gambar (Input File + Drag & Drop di Preview)
+    function handleSelectedFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name)) {
+        showToast("Format file harus berupa gambar (JPG, PNG, WebP).", "Format Tidak Didukung", "warn");
+        return;
+      }
+
+      const bufReader = new FileReader();
+      bufReader.onload = (ev) => {
+        const detectedDpi = extractImageDpi(ev.target.result, file.type);
+        const dataReader = new FileReader();
+        dataReader.onload = (dEv) => {
+          loadImageFromSource(dEv.target.result, file.name, detectedDpi, true);
+        };
+        dataReader.readAsDataURL(file);
+      };
+      bufReader.readAsArrayBuffer(file);
+    }
+
+    dom.btnPickFile.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        dom.filePicker.click();
+      }
+    });
+
+    dom.filePicker.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleSelectedFile(file);
+    });
+
+    dom.emptyUploadPrompt.addEventListener("click", () => {
+      dom.filePicker.click();
+    });
+
+    let previewDragCounter = 0;
+    dom.previewViewport.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      previewDragCounter++;
+      dom.previewDropOverlay.classList.remove("hidden");
+    });
+
+    dom.previewViewport.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    });
+
+    dom.previewViewport.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      previewDragCounter = Math.max(0, previewDragCounter - 1);
+      if (previewDragCounter === 0) {
+        dom.previewDropOverlay.classList.add("hidden");
+      }
+    });
+
+    dom.previewViewport.addEventListener("drop", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      previewDragCounter = 0;
+      dom.previewDropOverlay.classList.add("hidden");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      handleSelectedFile(file);
     });
 
     function appendLog(text, level = "info") {
@@ -822,30 +892,6 @@
         return false;
       }
     }
-
-    // Event unggah file gambar
-    dom.btnPickFile.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        dom.filePicker.click();
-      }
-    });
-
-    dom.filePicker.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-
-      const bufReader = new FileReader();
-      bufReader.onload = (ev) => {
-        const detectedDpi = extractImageDpi(ev.target.result, file.type);
-        const dataReader = new FileReader();
-        dataReader.onload = (dEv) => {
-          loadImageFromSource(dEv.target.result, file.name, detectedDpi, true);
-        };
-        dataReader.readAsDataURL(file);
-      };
-      bufReader.readAsArrayBuffer(file);
-    });
 
     dom.btnSaveDefault.addEventListener("click", () => {
       if (!appState.uploadedImage) return;
