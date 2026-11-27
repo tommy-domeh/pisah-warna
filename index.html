@@ -55,56 +55,56 @@
   </div>
 
   <!-- Wrapper Utama -->
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-4">
     <!-- Bar Atas: Judul & Info Aplikasi -->
-    <header class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <header class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
       <div>
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-xs">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs shadow-2xs">
             PW
           </span>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
             Pisah Warna v2 — Pemisah Warna Otomatis Tekstil
           </h1>
         </div>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">
-          Aplikasi pemisah warna otomatis tekstil (kuantisasi ruang <strong>CIE Lab</strong> berbobot <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">[1.0, 1.6, 1.6]</code>, mode <strong>Shading</strong> &amp; <strong>Raster Halftone</strong>, serta ekspor <strong>.PSD berlapis</strong>).
+        <p class="text-xs text-slate-500 mt-0.5">
+          Aplikasi pemisah warna otomatis tekstil (kuantisasi ruang <strong>CIE Lab</strong> berbobot <code class="font-mono-code text-[11px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">[1.0, 1.6, 1.6]</code>, mode <strong>Shading</strong> &amp; <strong>Raster Halftone</strong>, serta ekspor <strong>.PSD berlapis</strong>).
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-medium text-emerald-700">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-medium text-emerald-700">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           Pisah Warna v2 • Siap Pakai
         </span>
-        <span class="rounded-full bg-slate-100 px-3 py-1 font-mono-code text-slate-600">
+        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono-code text-slate-600">
           100% Full Res • .PSD &amp; PNG
         </span>
       </div>
     </header>
 
     <!-- Grid Utama: Panel Kontrol (kiri) + Area Hasil Separasi (kanan) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <!-- KOLOM KIRI: Panel Kontrol -->
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <section class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
         <!-- Header Panel Kontrol -->
-        <div class="border-b border-slate-100 bg-slate-50/70 px-4 sm:px-5 py-3 flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Panel Kontrol &amp; Separasi</span>
+        <div class="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Panel Kontrol &amp; Separasi</span>
           <span class="text-[11px] text-slate-400 font-mono-code">100% Full Res</span>
         </div>
 
-        <div class="p-4 sm:p-5 space-y-4">
+        <div class="p-4 space-y-3.5">
           <!-- Input File Gambar -->
           <div>
             <label for="input-file-path" class="block text-xs font-semibold text-slate-700 mb-1">
               File gambar:
             </label>
-            <div class="flex gap-2">
+            <div class="flex gap-1.5">
               <input
                 id="input-file-path"
                 type="text"
                 value="contoh_streetwear_harimau.png"
                 placeholder="Pilih gambar atau ketik nama file..."
-                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
               <input id="file-picker" type="file" accept="image/*" class="sr-only" />
               <label
@@ -112,7 +112,7 @@
                 for="file-picker"
                 role="button"
                 tabindex="0"
-                class="inline-flex items-center justify-center select-none shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3.5 py-2 text-xs sm:text-sm shadow-xs transition cursor-pointer"
+                class="inline-flex items-center justify-center select-none shrink-0 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3 py-1.5 text-xs shadow-2xs transition cursor-pointer"
               >
                 Pilih...
               </label>
@@ -124,106 +124,106 @@
             <label for="output-folder-path" class="block text-xs font-semibold text-slate-700 mb-1">
               Folder hasil:
             </label>
-            <div class="flex gap-2">
+            <div class="flex gap-1.5">
               <input
                 id="output-folder-path"
                 type="text"
                 value="D:\Desain\contoh_streetwear_harimau_separasi"
-                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-700 font-mono-code focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 font-mono-code focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
               <button
                 id="btn-copy-out"
                 type="button"
-                class="shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3 py-2 text-xs transition cursor-pointer"
+                class="shrink-0 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-2.5 py-1.5 text-xs transition cursor-pointer"
                 title="Salin path folder hasil"
               >
-                Salin Path
+                Salin
               </button>
             </div>
           </div>
 
           <!-- Galeri Contoh Desain Tekstil -->
-          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold text-slate-700">Atau uji cepat dengan contoh desain:</span>
-              <span id="active-preset-badge" class="text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md truncate max-w-[175px]">
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-slate-700">Contoh desain:</span>
+              <span id="active-preset-badge" class="text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded truncate max-w-[140px]">
                 Streetwear Harimau
               </span>
             </div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 data-preset="streetwear"
-                class="preset-btn rounded-xl border-2 border-indigo-500 bg-white p-2 text-left shadow-xs transition cursor-pointer"
+                class="preset-btn rounded-lg border-2 border-indigo-500 bg-white p-1.5 text-left shadow-2xs transition cursor-pointer"
               >
-                <div class="text-xs font-semibold text-slate-800 truncate">Streetwear</div>
-                <div class="text-[11px] text-slate-500 truncate">Grafis + Shading</div>
+                <div class="text-[11px] font-semibold text-slate-800 truncate">Streetwear</div>
+                <div class="text-[10px] text-slate-500 truncate">Grafis + Shading</div>
               </button>
               <button
                 type="button"
                 data-preset="vintage"
-                class="preset-btn rounded-xl border border-slate-200 bg-white hover:border-slate-300 p-2 text-left transition cursor-pointer"
+                class="preset-btn rounded-lg border border-slate-200 bg-white hover:border-slate-300 p-1.5 text-left transition cursor-pointer"
               >
-                <div class="text-xs font-semibold text-slate-800 truncate">Vintage</div>
-                <div class="text-[11px] text-slate-500 truncate">Retro 5 Warna</div>
+                <div class="text-[11px] font-semibold text-slate-800 truncate">Vintage</div>
+                <div class="text-[10px] text-slate-500 truncate">Retro 5 Warna</div>
               </button>
               <button
                 type="button"
                 data-preset="chroma"
-                class="preset-btn rounded-xl border border-slate-200 bg-white hover:border-slate-300 p-2 text-left transition cursor-pointer"
+                class="preset-btn rounded-lg border border-slate-200 bg-white hover:border-slate-300 p-1.5 text-left transition cursor-pointer"
               >
-                <div class="text-xs font-semibold text-slate-800 truncate">High-Chroma</div>
-                <div class="text-[11px] text-slate-500 truncate">Neon &amp; Aksen</div>
+                <div class="text-[11px] font-semibold text-slate-800 truncate">High-Chroma</div>
+                <div class="text-[10px] text-slate-500 truncate">Neon &amp; Aksen</div>
               </button>
             </div>
           </div>
 
           <!-- Frame Pengaturan -->
-          <fieldset class="rounded-xl border border-slate-200 p-3.5 space-y-3">
-            <legend class="px-1.5 text-xs font-semibold text-slate-700">Pengaturan</legend>
+          <fieldset class="rounded-lg border border-slate-200 p-3 space-y-2.5">
+            <legend class="px-1.5 text-[11px] font-semibold text-slate-700">Pengaturan</legend>
 
-            <div class="flex items-center justify-between gap-3">
-              <label for="input-k" class="text-xs sm:text-sm text-slate-700">Jumlah warna:</label>
+            <div class="flex items-center justify-between gap-2">
+              <label for="input-k" class="text-xs text-slate-700">Jumlah warna:</label>
               <input
                 id="input-k"
                 type="number"
                 min="2"
                 max="64"
                 value="8"
-                class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-              <label for="select-cmyk" class="text-xs sm:text-sm text-slate-700">Konversi CMYK:</label>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <label for="select-cmyk" class="text-xs text-slate-700">Konversi CMYK:</label>
               <select
                 id="select-cmyk"
-                class="w-full sm:w-56 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                class="w-full sm:w-44 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
               >
                 <option value="raw" selected>Mentah (seperti Picasa)</option>
                 <option value="icc">Profil ICC dari file</option>
               </select>
             </div>
 
-            <div class="flex items-center justify-between gap-3">
-              <label for="input-boost" class="text-xs sm:text-sm text-slate-700">Jatah warna cerah/kecil (1-8):</label>
+            <div class="flex items-center justify-between gap-2">
+              <label for="input-boost" class="text-xs text-slate-700">Jatah warna cerah/kecil (1-8):</label>
               <input
                 id="input-boost"
                 type="number"
                 min="1"
                 max="8"
                 value="3"
-                class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-              <label for="select-sep-mode" class="text-xs sm:text-sm text-slate-700">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <label for="select-sep-mode" class="text-xs text-slate-700">
                 Mode layer &amp; shading:
               </label>
               <select
                 id="select-sep-mode"
-                class="w-full sm:w-56 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                class="w-full sm:w-44 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
               >
                 <option value="shading" selected>Shading Gradasi (Siap Raster)</option>
                 <option value="raster">Raster Halftone (Titik Film)</option>
@@ -232,27 +232,27 @@
             </div>
 
             <!-- Panel Opsi Khusus Mode Raster Halftone -->
-            <div id="raster-options-panel" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2.5">
+            <div id="raster-options-panel" class="hidden rounded-lg border border-indigo-200 bg-indigo-50/70 p-2.5 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-indigo-900">Pengaturan Raster Halftone</span>
-                <span id="raster-cell-info" class="text-[11px] font-mono-code text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200">Sel: 6.7 px</span>
+                <span class="text-[11px] font-semibold text-indigo-900">Pengaturan Raster Halftone</span>
+                <span id="raster-cell-info" class="text-[10px] font-mono-code text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-200">Sel: 6.7 px</span>
               </div>
 
-              <div class="grid grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label for="input-raster-lpi" class="block text-[11px] font-medium text-slate-700 mb-1">Frekuensi (LPI):</label>
+                  <label for="input-raster-lpi" class="block text-[11px] font-medium text-slate-700 mb-0.5">Frekuensi (LPI):</label>
                   <input
                     id="input-raster-lpi"
                     type="number"
                     min="10"
                     max="150"
                     value="45"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label for="input-raster-angle" class="block text-[11px] font-medium text-slate-700 mb-1">Sudut titik (°):</label>
+                  <label for="input-raster-angle" class="block text-[11px] font-medium text-slate-700 mb-0.5">Sudut titik (°):</label>
                   <input
                     id="input-raster-angle"
                     type="number"
@@ -260,15 +260,15 @@
                     max="360"
                     step="0.5"
                     value="45"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label for="select-raster-shape" class="block text-[11px] font-medium text-slate-700 mb-1">Bentuk titik:</label>
+                  <label for="select-raster-shape" class="block text-[11px] font-medium text-slate-700 mb-0.5">Bentuk titik:</label>
                   <select
                     id="select-raster-shape"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                    class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="round" selected>Bulat</option>
                     <option value="ellipse">Elips</option>
@@ -277,7 +277,7 @@
                 </div>
 
                 <div>
-                  <label for="input-raster-dpi" class="block text-[11px] font-medium text-slate-700 mb-1">Resolusi cetak:</label>
+                  <label for="input-raster-dpi" class="block text-[11px] font-medium text-slate-700 mb-0.5">Resolusi cetak:</label>
                   <div class="flex items-center gap-1">
                     <input
                       id="input-raster-dpi"
@@ -285,9 +285,9 @@
                       min="72"
                       max="1200"
                       value="300"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
+                      class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono-code text-slate-900 focus:border-indigo-500 focus:outline-none"
                     />
-                    <span class="text-[11px] font-mono-code text-slate-600">DPI</span>
+                    <span class="text-[10px] font-mono-code text-slate-600">DPI</span>
                   </div>
                 </div>
               </div>
@@ -298,7 +298,7 @@
                   <label for="input-solid-threshold" class="text-[11px] font-medium text-slate-700">
                     Batas area padat (solid):
                   </label>
-                  <span id="solid-threshold-val" class="text-xs font-mono-code font-semibold text-indigo-800">85%</span>
+                  <span id="solid-threshold-val" class="text-[11px] font-mono-code font-semibold text-indigo-800">85%</span>
                 </div>
                 <input
                   id="input-solid-threshold"
@@ -314,31 +314,31 @@
               </div>
             </div>
 
-            <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-800 flex items-center justify-between">
-              <span>Resolusi output PNG &amp; .PSD:</span>
-              <strong>100% Ukuran Asli (Tanpa Kompresi)</strong>
+            <div class="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[11px] text-emerald-800 flex items-center justify-between">
+              <span>Output PNG &amp; .PSD:</span>
+              <strong>100% Ukuran Asli</strong>
             </div>
           </fieldset>
 
           <!-- Tombol Mulai & Progressbar -->
-          <div class="space-y-2.5">
+          <div class="space-y-2">
             <button
               id="btn-start"
               type="button"
-              class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-4 text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-semibold py-2 px-3.5 text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <span id="btn-start-label">Mulai pisah warna</span>
             </button>
 
-            <div class="flex items-center gap-3">
-              <div class="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
+            <div class="flex items-center gap-2.5">
+              <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                 <div
                   id="progress-bar"
                   class="h-full rounded-full bg-indigo-600 transition-all duration-150"
                   style="width: 0%;"
                 ></div>
               </div>
-              <span id="progress-text" class="w-10 text-right text-xs font-mono-code text-slate-600">
+              <span id="progress-text" class="w-9 text-right text-[11px] font-mono-code text-slate-600">
                 0%
               </span>
             </div>
@@ -347,18 +347,18 @@
           <!-- Log Output Box -->
           <div>
             <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-semibold text-slate-600">Log proses:</span>
+              <span class="text-[11px] font-semibold text-slate-600">Log proses:</span>
               <button
                 id="btn-clear-log"
                 type="button"
                 class="text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer"
               >
-                Bersihkan log
+                Bersihkan
               </button>
             </div>
             <div
               id="log-console"
-              class="log-scroll h-44 overflow-y-auto rounded-xl bg-slate-950 text-slate-200 p-3 text-xs font-mono-code leading-relaxed border border-slate-800"
+              class="log-scroll h-32 overflow-y-auto rounded-lg bg-slate-950 text-slate-200 p-2.5 text-[11px] font-mono-code leading-relaxed border border-slate-800"
             >
               <div class="text-slate-400">Siap. Pilih file gambar atau gunakan contoh desain, lalu klik "Mulai pisah warna".</div>
             </div>
@@ -367,22 +367,22 @@
       </section>
 
       <!-- KOLOM KANAN: Pratinjau Hasil & Layer Separasi -->
-      <section id="results-section" class="lg:col-span-7 space-y-5">
+      <section id="results-section" class="lg:col-span-8 space-y-4">
         <!-- Header Ringkasan Output -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xs p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">Hasil Pemisahan Warna</h2>
-              <p id="psd-status-hint" class="text-xs text-slate-500 mt-0.5">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Hasil Pemisahan Warna</h2>
+              <p id="psd-status-hint" class="text-[11px] text-slate-500 mt-0.5">
                 Siap menyusun berkas .PSD berlapis sesuai urutan warna terang → gelap.
               </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <div id="result-meta-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div id="result-meta-badges" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
               <button
                 id="btn-download-psd"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-3.5 py-2 text-xs font-semibold shadow-sm transition cursor-pointer"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-3 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer"
               >
                 <span id="btn-psd-label">Unduh .PSD Berlapis</span>
               </button>
@@ -390,23 +390,23 @@
           </div>
 
           <!-- Preview Gabungan (_preview.png) & Daftar Warna (daftar_warna.txt) -->
-          <div class="space-y-4 pt-4">
-            <!-- Composite Preview Besar dengan Zoom & Pan -->
+          <div class="space-y-3 pt-3">
+            <!-- Composite Preview dengan Zoom & Pan -->
             <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span id="preview-filename" class="text-xs font-semibold text-slate-700 font-mono-code truncate">
                     contoh_streetwear_harimau_preview.png
                   </span>
-                  <span id="preview-zoom-label" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono-code text-[11px] font-semibold text-slate-700">
+                  <span id="preview-zoom-label" class="rounded bg-slate-100 px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-slate-700">
                     100%
                   </span>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1">
                   <button
                     id="btn-preview-zoom-out"
                     type="button"
-                    class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2 py-1 text-xs font-mono-code font-semibold text-slate-700 cursor-pointer"
+                    class="rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2 py-0.5 text-xs font-mono-code font-semibold text-slate-700 cursor-pointer"
                     title="Perkecil"
                   >
                     −
@@ -414,7 +414,7 @@
                   <button
                     id="btn-preview-zoom-in"
                     type="button"
-                    class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2 py-1 text-xs font-mono-code font-semibold text-slate-700 cursor-pointer"
+                    class="rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2 py-0.5 text-xs font-mono-code font-semibold text-slate-700 cursor-pointer"
                     title="Perbesar"
                   >
                     +
@@ -422,7 +422,7 @@
                   <button
                     id="btn-preview-zoom-reset"
                     type="button"
-                    class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 cursor-pointer"
+                    class="rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 cursor-pointer"
                     title="Reset tampilan"
                   >
                     Reset
@@ -431,7 +431,7 @@
                     id="btn-download-preview"
                     href="#"
                     download="preview.png"
-                    class="shrink-0 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 text-xs font-medium text-indigo-700 transition"
+                    class="shrink-0 rounded-md bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700 transition"
                   >
                     Unduh Preview
                   </a>
@@ -440,31 +440,31 @@
 
               <div
                 id="preview-viewport"
-                class="relative rounded-xl border border-slate-200 checkerboard h-[380px] sm:h-[440px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center justify-center"
+                class="relative rounded-lg border border-slate-200 checkerboard h-[320px] sm:h-[360px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center justify-center"
               >
                 <div
                   id="preview-transform-layer"
                   class="origin-center will-change-transform flex items-center justify-center"
                   style="transform: translate(0px, 0px) scale(1);"
                 >
-                  <canvas id="canvas-preview" class="max-w-full max-h-[410px] h-auto rounded-lg shadow-sm pointer-events-none"></canvas>
+                  <canvas id="canvas-preview" class="max-w-full max-h-[330px] h-auto rounded shadow-2xs pointer-events-none"></canvas>
                 </div>
-                <div class="pointer-events-none absolute bottom-2.5 left-3 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] text-white backdrop-blur-xs">
-                  Scroll untuk zoom • Tahan klik kiri &amp; geser untuk menggerakkan
+                <div class="pointer-events-none absolute bottom-2 left-2.5 rounded bg-slate-900/75 px-2 py-0.5 text-[10px] text-white">
+                  Scroll untuk zoom • Tahan klik kiri &amp; geser
                 </div>
               </div>
             </div>
 
             <!-- Daftar Warna Memanjang ke Samping di Bawah Preview -->
-            <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 flex items-center gap-2.5">
+            <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 flex items-center gap-2">
               <span class="text-[11px] font-semibold text-slate-600 font-mono-code shrink-0">daftar_warna.txt</span>
               <div
                 id="color-list-container"
-                class="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-0.5"
+                class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto py-0.5"
               >
                 <div class="text-[11px] text-slate-400">Belum ada daftar warna.</div>
               </div>
-              <div class="flex items-center gap-2 shrink-0 border-l border-slate-200 pl-2.5">
+              <div class="flex items-center gap-2 shrink-0 border-l border-slate-200 pl-2">
                 <button
                   id="btn-download-list"
                   type="button"
@@ -485,16 +485,16 @@
         </div>
 
         <!-- Panel Inspeksi Layer Terpilih -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
               <span
                 id="inspector-swatch"
-                class="w-6 h-6 rounded-lg border border-slate-300 shadow-inner inline-block shrink-0"
+                class="w-5 h-5 rounded-md border border-slate-300 shadow-inner inline-block shrink-0"
                 style="background-color: #ffffff;"
               ></span>
               <div>
-                <h3 id="inspector-title" class="text-xs sm:text-sm font-bold text-slate-900 font-mono-code">
+                <h3 id="inspector-title" class="text-xs font-bold text-slate-900 font-mono-code">
                   01_warna_FFFFFF.png
                 </h3>
                 <p id="inspector-detail" class="text-[11px] text-slate-500">
@@ -502,18 +502,18 @@
                 </p>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
               <button
                 id="btn-toggle-halftone"
                 type="button"
-                class="rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 text-xs font-medium text-indigo-700 transition cursor-pointer"
+                class="rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 text-[11px] font-medium text-indigo-700 transition cursor-pointer"
               >
                 Cek Raster: Off
               </button>
               <button
                 id="btn-toggle-bg"
                 type="button"
-                class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition cursor-pointer"
+                class="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition cursor-pointer"
               >
                 Latar: Catur
               </button>
@@ -521,28 +521,28 @@
                 id="btn-download-active-layer"
                 href="#"
                 download="layer.png"
-                class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold shadow-xs transition"
+                class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 text-[11px] font-semibold shadow-2xs transition"
               >
                 Unduh Layer PNG
               </a>
             </div>
           </div>
 
-          <div id="inspector-stage" class="checkerboard rounded-xl border border-slate-200 p-3 flex items-center justify-center min-h-[220px] overflow-hidden">
-            <canvas id="canvas-inspector" class="max-w-full max-h-64 h-auto"></canvas>
+          <div id="inspector-stage" class="checkerboard rounded-lg border border-slate-200 p-2.5 flex items-center justify-center min-h-[180px] overflow-hidden">
+            <canvas id="canvas-inspector" class="max-w-full max-h-52 h-auto"></canvas>
           </div>
         </div>
 
         <!-- Grid Semua Layer PNG Transparan -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900">
               Layer Warna Transparan (<span id="layer-count-label">0</span> file PNG)
             </h3>
-            <span class="text-xs text-slate-500">Urutan terang → gelap</span>
+            <span class="text-[11px] text-slate-500">Urutan terang → gelap</span>
           </div>
-          <div id="layers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            <div class="col-span-full py-8 text-center text-xs text-slate-400">
+          <div id="layers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            <div class="col-span-full py-6 text-center text-xs text-slate-400">
               Klik "Mulai pisah warna" untuk menghasilkan layer PNG transparan.
             </div>
           </div>
