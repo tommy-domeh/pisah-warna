@@ -496,10 +496,10 @@
       <button
         id="btn-open-donate"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-800 shadow-2xs transition cursor-pointer"
+        style="touch-action: manipulation;"
+        class="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition cursor-pointer select-none"
       >
-        <span>☕</span>
-        <span>Donate</span>
+        Donate
       </button>
     </footer>
   </div>
@@ -507,12 +507,12 @@
   <!-- Modal Pop-up QRIS Donate -->
   <div
     id="qris-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+    class="fixed inset-0 z-[999] hidden items-center justify-center bg-slate-900/65 p-4 overflow-y-auto"
     role="dialog"
     aria-modal="true"
     aria-labelledby="qris-modal-title"
   >
-    <div id="qris-modal-card" class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xs w-full p-5 space-y-4 text-center relative">
+    <div id="qris-modal-card" class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xs w-full p-5 my-auto space-y-4 text-center relative">
       <button
         id="btn-close-donate"
         type="button"
@@ -1991,23 +1991,45 @@
 
     // Modal Pop-up QRIS Donate
     function openQrisModal() {
+      if (!dom.qrisModal) return;
       dom.qrisModal.classList.remove("hidden");
       dom.qrisModal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
     }
 
     function closeQrisModal() {
+      if (!dom.qrisModal) return;
       dom.qrisModal.classList.add("hidden");
       dom.qrisModal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
     }
 
-    dom.btnOpenDonate.addEventListener("click", openQrisModal);
-    dom.btnCloseDonate.addEventListener("click", closeQrisModal);
-    dom.btnDoneDonate.addEventListener("click", closeQrisModal);
-    dom.qrisModal.addEventListener("click", (e) => {
-      if (e.target === dom.qrisModal) closeQrisModal();
-    });
+    if (dom.btnOpenDonate) {
+      dom.btnOpenDonate.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openQrisModal();
+      });
+    }
+    if (dom.btnCloseDonate) {
+      dom.btnCloseDonate.addEventListener("click", (e) => {
+        e.preventDefault();
+        closeQrisModal();
+      });
+    }
+    if (dom.btnDoneDonate) {
+      dom.btnDoneDonate.addEventListener("click", (e) => {
+        e.preventDefault();
+        closeQrisModal();
+      });
+    }
+    if (dom.qrisModal) {
+      dom.qrisModal.addEventListener("click", (e) => {
+        if (e.target === dom.qrisModal) closeQrisModal();
+      });
+    }
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !dom.qrisModal.classList.contains("hidden")) {
+      if (e.key === "Escape" && dom.qrisModal && !dom.qrisModal.classList.contains("hidden")) {
         closeQrisModal();
       }
     });
