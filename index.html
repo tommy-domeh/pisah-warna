@@ -28,9 +28,6 @@
       font-family: 'Gaegu', 'Fraunces', cursive, serif;
       letter-spacing: -0.01em;
     }
-    .font-editorial {
-      font-family: 'Fraunces', Georgia, serif;
-    }
     .font-mono-code {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
@@ -73,7 +70,7 @@
             </span>
           </div>
           <p class="text-xs text-[#66615A] mt-0.5">
-            Separasi warna tekstil, gradasi &amp; raster halftone · Tanpa downscaling
+            Separasi warna tekstil, gradasi &amp; raster halftone · Anti-Freeze Engine
           </p>
         </div>
       </div>
@@ -290,8 +287,14 @@
           <canvas id="displayCanvas" class="block shadow-xl rounded-sm"></canvas>
         </div>
 
-        <div id="statusPill" class="hidden absolute top-3.5 left-3.5 px-3 py-1.5 rounded-full bg-[#181715]/90 text-[#FAF8F4] text-xs font-medium">
-          Memproses resolusi asli...
+        <div id="statusPill" class="hidden absolute top-3.5 left-3.5 px-3.5 py-2 rounded-2xl bg-[#181715]/92 text-[#FAF8F4] text-xs font-medium shadow-lg space-y-1.5 min-w-[230px]">
+          <div class="flex justify-between gap-3">
+            <span id="statusText">Memproses resolusi asli...</span>
+            <span id="statusPct" class="font-mono-code">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+            <div id="statusBar" class="h-full bg-[#4ADE80] transition-all duration-75" style="width: 0%"></div>
+          </div>
         </div>
 
         <div class="absolute bottom-3 left-3.5 px-3 py-1.5 rounded-full bg-[#FAF8F4]/90 border border-[#DDD6CA] text-[11px] text-[#4A453E]">
@@ -340,7 +343,7 @@
 
   <script>
     // =========================================================================
-    // STATE
+    // STATE & JOB CANCELLATION TOKEN
     // =========================================================================
     const state = {
       width: 1600,
@@ -356,7 +359,8 @@
       dragStartX: 0,
       dragStartY: 0,
       origImageData: null,
-      layers: [] // { id, name, hex, rgb, cmyk, areaPct, canvas, filmCanvas }
+      jobId: 0,
+      layers: [] // { id, name, hex, rgb, areaPct, canvas, filmCanvas }
     };
 
     const dom = {
@@ -394,6 +398,9 @@
       stageInner: document.getElementById('stageInner'),
       displayCanvas: document.getElementById('displayCanvas'),
       statusPill: document.getElementById('statusPill'),
+      statusText: document.getElementById('statusText'),
+      statusPct: document.getElementById('statusPct'),
+      statusBar: document.getElementById('statusBar'),
       paletteStrip: document.getElementById('paletteStrip'),
       btnClearIsolate: document.getElementById('btnClearIsolate'),
       zoomLabel: document.getElementById('zoomLabel'),
@@ -405,897 +412,45 @@
     const displayCtx = dom.displayCanvas.getContext('2d');
 
     // =========================================================================
-    // SAMPLE GENERATOR: 5 GRADIENT PASTEL FLOWERS + SOFT PETAL LEAVES (1600x1200)
+    // FAST RGB -> CIE LAB LOOKUP TABLES (AVOIDS MILLIONS OF Math.pow / cbrt)
     // =========================================================================
-    function createGradientFlowerSample(w = 1600, h = 1200) {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-
-      // Warm cream textile ground
-      ctx.fillStyle = '#F6F1E7';
-      ctx.fillRect(0, 0, w, h);
-
-      // Soft botanical leaves / petals with gentle gradients
-      function drawSoftLeaf(cx, cy, rx, ry, rot, colA, colB) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        const grad = ctx.createLinearGradient(-rx, -ry, rx, ry);
-        grad.addColorStop(0, colA);
-        grad.addColorStop(1, colB);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      drawSoftLeaf(740, 560, 92, 34, -0.55, 'rgba(182, 185, 214, 0.85)', 'rgba(235, 198, 186, 0.75)');
-      drawSoftLeaf(915, 650, 96, 36, 0.62, 'rgba(235, 195, 182, 0.85)', 'rgba(188, 188, 214, 0.75)');
-
-      // 5 gradient flowers matching the reference composition
-      const flowers = [
-        { x: 520, y: 530, outerR: 158, innerR: 48, petals: 6, c1: '#F3D7CE', c2: '#DF9B8E', center: '#C7897E' },
-        { x: 1080, y: 535, outerR: 165, innerR: 50, petals: 6, c1: '#F6DDD3', c2: '#E2A695', center: '#C98C80' },
-        { x: 470, y: 920, outerR: 132, innerR: 38, petals: 6, c1: '#F5DDD4', c2: '#DFAC9B', center: '#C38A7F' },
-        { x: 865, y: 860, outerR: 185, innerR: 54, petals: 6, c1: '#F4D4C9', c2: '#DA9587', center: '#BE7F75' },
-        { x: 1185, y: 935, outerR: 138, innerR: 40, petals: 6, c1: '#E6E2F2', c2: '#B6B1D1', center: '#9993B8' }
-      ];
-
-      for (const fl of flowers) {
-        for (let p = 0; p < fl.petals; p++) {
-          const ang = (p * Math.PI * 2) / fl.petals - Math.PI / 2;
-          const px = fl.x + Math.cos(ang) * (fl.outerR * 0.56);
-          const py = fl.y + Math.sin(ang) * (fl.outerR * 0.56);
-
-          const grad = ctx.createRadialGradient(fl.x, fl.y, fl.innerR * 0.4, px, py, fl.outerR * 0.72);
-          grad.addColorStop(0, fl.c1);
-          grad.addColorStop(0.65, fl.c2);
-          grad.addColorStop(1, fl.c1);
-
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate(ang);
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, fl.outerR * 0.56, fl.outerR * 0.34, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Soft shaded center
-        const cGrad = ctx.createRadialGradient(fl.x - 8, fl.y - 8, 4, fl.x, fl.y, fl.innerR);
-        cGrad.addColorStop(0, fl.center);
-        cGrad.addColorStop(1, fl.c2);
-        ctx.fillStyle = cGrad;
-        ctx.beginPath();
-        ctx.arc(fl.x, fl.y, fl.innerR * 0.78, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      return ctx.getImageData(0, 0, w, h);
+    const SRGB_TO_LIN = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255;
+      SRGB_TO_LIN[i] = v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92;
     }
 
-    // =========================================================================
-    // COLOR SPACE UTILITIES (RGB <-> CIE LAB)
-    // =========================================================================
+    const XYZ_F_LUT = new Float32Array(4096);
+    for (let i = 0; i < 4096; i++) {
+      const t = i / 4095;
+      XYZ_F_LUT[i] = t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116);
+    }
+
+    function fXyzFast(t) {
+      if (t <= 0) return 16 / 116;
+      if (t >= 1) return Math.cbrt(t);
+      return XYZ_F_LUT[(t * 4095) | 0];
+    }
+
+    function rgbToLabFast(r, g, b, out) {
+      const rr = SRGB_TO_LIN[r];
+      const gg = SRGB_TO_LIN[g];
+      const bb = SRGB_TO_LIN[b];
+
+      const x = fXyzFast((rr * 0.4124 + gg * 0.3576 + bb * 0.1805) / 0.95047);
+      const y = fXyzFast((rr * 0.2126 + gg * 0.7152 + bb * 0.0722));
+      const z = fXyzFast((rr * 0.0193 + gg * 0.1192 + bb * 0.9505) / 1.08883);
+
+      out[0] = (116 * y) - 16;
+      out[1] = 500 * (x - y);
+      out[2] = 200 * (y - z);
+    }
+
     function rgbToHex(r, g, b) {
       return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
     }
 
-    function rgbToLab(r, g, b) {
-      let rr = r / 255, gg = g / 255, bb = b / 255;
-      rr = rr > 0.04045 ? Math.pow((rr + 0.055) / 1.055, 2.4) : rr / 12.92;
-      gg = gg > 0.04045 ? Math.pow((gg + 0.055) / 1.055, 2.4) : gg / 12.92;
-      bb = bb > 0.04045 ? Math.pow((bb + 0.055) / 1.055, 2.4) : bb / 12.92;
-
-      let x = (rr * 0.4124 + gg * 0.3576 + bb * 0.1805) / 0.95047;
-      let y = (rr * 0.2126 + gg * 0.7152 + bb * 0.0722) / 1.00000;
-      let z = (rr * 0.0193 + gg * 0.1192 + bb * 0.9505) / 1.08883;
-
-      const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116);
-      x = f(x); y = f(y); z = f(z);
-
-      return [
-        (116 * y) - 16,
-        500 * (x - y),
-        200 * (y - z)
-      ];
-    }
-
-    function deltaE(lab1, lab2) {
-      const dL = lab1[0] - lab2[0];
-      const da = lab1[1] - lab2[1];
-      const db = lab1[2] - lab2[2];
-      return Math.sqrt(dL * dL + da * da + db * db);
-    }
-
-    function rgbToCmyk(r, g, b, kBoostPct = 35, gainPct = 10) {
-      const rn = r / 255, gn = g / 255, bn = b / 255;
-      const maxC = Math.max(rn, gn, bn);
-      let k = 1 - maxC;
-      let c = 0, m = 0, y = 0;
-
-      if (k < 0.999) {
-        const gcrFactor = kBoostPct / 100;
-        const effectiveK = Math.min(1, k * (0.55 + gcrFactor * 0.65));
-        const denom = Math.max(0.0001, 1 - effectiveK);
-        c = Math.max(0, Math.min(1, (1 - rn - effectiveK) / denom));
-        m = Math.max(0, Math.min(1, (1 - gn - effectiveK) / denom));
-        y = Math.max(0, Math.min(1, (1 - bn - effectiveK) / denom));
-        k = Math.max(0, Math.min(1, effectiveK));
-      }
-
-      const gain = 1 + gainPct / 100;
-      return {
-        c: Math.max(0, Math.min(1, c * gain)),
-        m: Math.max(0, Math.min(1, m * gain)),
-        y: Math.max(0, Math.min(1, y * gain)),
-        k: Math.max(0, Math.min(1, k * gain))
-      };
-    }
-
     // =========================================================================
-    // HALFTONE RASTER CELL EVALUATION
+    // SAMPLE GENERATOR: 5 GRADIENT PASTEL FLOWERS + SOFT PETAL LEAVES (1600x1200)
     // =========================================================================
-    function sampleHalftoneCoverage(x, y, intensity, lpi, angleDeg, dpi, shape) {
-      if (intensity <= 0.01) return 0;
-      if (intensity >= 0.995) return 1;
-
-      const cellPx = Math.max(4, dpi / lpi);
-      const rad = (angleDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-
-      const u = (x * cos + y * sin) / cellPx;
-      const v = (-x * sin + y * cos) / cellPx;
-
-      if (shape === 'line') {
-        const phase = Math.abs((u - Math.round(u)) * 2);
-        return phase <= intensity ? 1 : 0;
-      }
-
-      const fu = (u - Math.floor(u)) - 0.5;
-      const fv = (v - Math.floor(v)) - 0.5;
-
-      if (shape === 'ellipse') {
-        const rx = Math.sqrt(intensity / Math.PI) * 1.15;
-        const ry = rx * 0.76;
-        const norm = (fu * fu) / Math.max(0.002, rx * rx) + (fv * fv) / Math.max(0.002, ry * ry);
-        return norm <= 1 ? 1 : 0;
-      }
-
-      // Circle dot screen
-      const radius = Math.sqrt(intensity / Math.PI) * 1.05;
-      const dist = Math.sqrt(fu * fu + fv * fv);
-      return dist <= radius ? 1 : 0;
-    }
-
-    // =========================================================================
-    // SEPARATION ENGINE (SPOT CIE LAB OR 4-COLOR CMYK RASTER)
-    // =========================================================================
-    function runSeparation() {
-      if (!state.origImageData) return;
-      dom.statusPill.classList.remove('hidden');
-
-      setTimeout(() => {
-        const { width: w, height: h, data } = state.origImageData;
-        const totalPixels = w * h;
-        const rasterMode = dom.rasterMode.value;
-        const lpi = parseFloat(dom.lpi.value);
-        const baseAngle = parseFloat(dom.angle.value);
-        const shape = dom.dotShape.value;
-        const dpi = parseFloat(dom.dpi.value);
-        const solidDelta = parseFloat(dom.solidDelta.value);
-
-        const layers = [];
-
-        if (state.mode === 'cmyk') {
-          const kBoost = parseFloat(dom.kBoost.value);
-          const inkGain = parseFloat(dom.inkGain.value);
-          const channels = [
-            { id: 'C', name: 'Cyan (Raster)', rgb: [0, 174, 239], angle: 15, key: 'c' },
-            { id: 'M', name: 'Magenta (Raster)', rgb: [236, 0, 140], angle: 75, key: 'm' },
-            { id: 'Y', name: 'Yellow (Raster)', rgb: [255, 242, 0], angle: 0, key: 'y' },
-            { id: 'K', name: 'Black (Raster)', rgb: [24, 23, 21], angle: 45, key: 'k' }
-          ];
-
-          const chCanvases = channels.map(ch => {
-            const colCanvas = document.createElement('canvas');
-            colCanvas.width = w; colCanvas.height = h;
-            const filmCanvas = document.createElement('canvas');
-            filmCanvas.width = w; filmCanvas.height = h;
-            return {
-              ...ch,
-              hex: rgbToHex(...ch.rgb),
-              colCtx: colCanvas.getContext('2d'),
-              filmCtx: filmCanvas.getContext('2d'),
-              colImg: colCanvas.getContext('2d').createImageData(w, h),
-              filmImg: filmCanvas.getContext('2d').createImageData(w, h),
-              count: 0
-            };
-          });
-
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = (y * w + x) * 4;
-              const a = data[idx + 3] / 255;
-              const cmyk = rgbToCmyk(data[idx], data[idx + 1], data[idx + 2], kBoost, inkGain);
-
-              for (const ch of chCanvases) {
-                const rawVal = cmyk[ch.key] * a;
-                let inkVal = rawVal;
-                if (rasterMode !== 'none') {
-                  const cov = sampleHalftoneCoverage(x, y, rawVal, lpi, ch.angle, dpi, shape);
-                  inkVal = cov > 0 ? Math.max(0.18, rawVal) : 0;
-                }
-                if (inkVal > 0.02) ch.count++;
-
-                const outIdx = idx;
-                ch.colImg.data[outIdx] = ch.rgb[0];
-                ch.colImg.data[outIdx + 1] = ch.rgb[1];
-                ch.colImg.data[outIdx + 2] = ch.rgb[2];
-                ch.colImg.data[outIdx + 3] = Math.round(inkVal * 255);
-
-                const filmTone = Math.round((1 - Math.min(1, inkVal)) * 255);
-                ch.filmImg.data[outIdx] = filmTone;
-                ch.filmImg.data[outIdx + 1] = filmTone;
-                ch.filmImg.data[outIdx + 2] = filmTone;
-                ch.filmImg.data[outIdx + 3] = 255;
-              }
-            }
-          }
-
-          for (const ch of chCanvases) {
-            ch.colCtx.putImageData(ch.colImg, 0, 0);
-            ch.filmCtx.putImageData(ch.filmImg, 0, 0);
-            layers.push({
-              id: ch.id,
-              name: ch.name,
-              hex: ch.hex,
-              rgb: ch.rgb,
-              areaPct: ((ch.count / totalPixels) * 100).toFixed(1),
-              canvas: ch.colCtx.canvas,
-              filmCanvas: ch.filmCtx.canvas
-            });
-          }
-        } else {
-          // SPOT COLOR MODE (CIE LAB + WEIGHTED K-MEANS)
-          const kCount = parseInt(dom.numColors.value, 10);
-          const brightQuota = parseInt(dom.brightQuota.value, 10);
-
-          const step = Math.max(1, Math.floor(Math.sqrt(totalPixels / 45000)));
-          const samples = [];
-          const brightSamples = [];
-
-          for (let y = 0; y < h; y += step) {
-            for (let x = 0; x < w; x += step) {
-              const idx = (y * w + x) * 4;
-              if (data[idx + 3] < 40) continue;
-              const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-              const lab = rgbToLab(r, g, b);
-              const chroma = Math.sqrt(lab[1] * lab[1] + lab[2] * lab[2]);
-              const item = { rgb: [r, g, b], lab, chroma };
-              samples.push(item);
-              if (chroma > 14 && lab[0] > 45) brightSamples.push(item);
-            }
-          }
-
-          const centroids = [];
-          const seedPool = brightSamples.length > 0 ? brightSamples : samples;
-          const brightSeeds = Math.min(brightQuota, Math.max(1, Math.floor(kCount * 0.6)));
-
-          for (let i = 0; i < kCount; i++) {
-            const pool = i < brightSeeds && seedPool.length > 0 ? seedPool : samples;
-            const pick = pool[Math.floor((i * pool.length) / Math.max(1, kCount))];
-            centroids.push(pick ? [...pick.lab] : [70, 0, 0]);
-          }
-
-          for (let iter = 0; iter < 8; iter++) {
-            const sums = centroids.map(() => [0, 0, 0, 0]);
-            for (const s of samples) {
-              let bestIdx = 0;
-              let bestDist = Infinity;
-              for (let c = 0; c < centroids.length; c++) {
-                const d = deltaE(s.lab, centroids[c]);
-                if (d < bestDist) { bestDist = d; bestIdx = c; }
-              }
-              const weight = 1 + (s.chroma / 55) * (brightQuota / 5);
-              sums[bestIdx][0] += s.lab[0] * weight;
-              sums[bestIdx][1] += s.lab[1] * weight;
-              sums[bestIdx][2] += s.lab[2] * weight;
-              sums[bestIdx][3] += weight;
-            }
-            for (let c = 0; c < centroids.length; c++) {
-              if (sums[c][3] > 0.001) {
-                centroids[c] = [
-                  sums[c][0] / sums[c][3],
-                  sums[c][1] / sums[c][3],
-                  sums[c][2] / sums[c][3]
-                ];
-              }
-            }
-          }
-
-          // Convert Lab centroids back to representative RGB
-          const paletteRgb = centroids.map(lab => {
-            let bestRgb = [180, 180, 180];
-            let bestD = Infinity;
-            for (const s of samples) {
-              const d = deltaE(s.lab, lab);
-              if (d < bestD) { bestD = d; bestRgb = s.rgb; }
-            }
-            return bestRgb;
-          });
-
-          const swatchObjs = paletteRgb.map((rgb, idx) => {
-            const colCanvas = document.createElement('canvas');
-            colCanvas.width = w; colCanvas.height = h;
-            const filmCanvas = document.createElement('canvas');
-            filmCanvas.width = w; filmCanvas.height = h;
-            return {
-              id: String(idx + 1).padStart(2, '0'),
-              name: `Warna ${String(idx + 1).padStart(2, '0')}`,
-              rgb,
-              lab: centroids[idx],
-              hex: rgbToHex(...rgb),
-              angle: (baseAngle + idx * 15) % 90,
-              colCtx: colCanvas.getContext('2d'),
-              filmCtx: filmCanvas.getContext('2d'),
-              colImg: colCanvas.getContext('2d').createImageData(w, h),
-              filmImg: filmCanvas.getContext('2d').createImageData(w, h),
-              count: 0
-            };
-          });
-
-          // Soft gradient/distance falloff assignment so gradients rasterize smoothly
-          const sigma = 26;
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = (y * w + x) * 4;
-              const alpha = data[idx + 3] / 255;
-              if (alpha <= 0.01) continue;
-
-              const lab = rgbToLab(data[idx], data[idx + 1], data[idx + 2]);
-              const weights = swatchObjs.map(sw => {
-                const d = deltaE(lab, sw.lab);
-                return Math.exp(-(d * d) / (2 * sigma * sigma));
-              });
-              const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-
-              let maxW = -1;
-              let dominantIdx = 0;
-              for (let c = 0; c < swatchObjs.length; c++) {
-                if (weights[c] > maxW) { maxW = weights[c]; dominantIdx = c; }
-              }
-              swatchObjs[dominantIdx].count++;
-
-              for (let c = 0; c < swatchObjs.length; c++) {
-                const sw = swatchObjs[c];
-                const d = deltaE(lab, sw.lab);
-                let strength = (weights[c] / sumW) * alpha;
-
-                if (rasterMode === 'none') {
-                  strength = d < solidDelta * 3.2 ? strength : 0;
-                } else if (rasterMode === 'gradient_only' && d < solidDelta) {
-                  strength = c === dominantIdx ? alpha : 0;
-                } else {
-                  const cov = sampleHalftoneCoverage(x, y, strength, lpi, sw.angle, dpi, shape);
-                  strength = cov > 0 ? Math.max(0.15, strength) : 0;
-                }
-
-                sw.colImg.data[idx] = sw.rgb[0];
-                sw.colImg.data[idx + 1] = sw.rgb[1];
-                sw.colImg.data[idx + 2] = sw.rgb[2];
-                sw.colImg.data[idx + 3] = Math.round(Math.min(1, strength) * 255);
-
-                const inkVal = Math.min(1, strength);
-                const filmTone = Math.round((1 - inkVal) * 255);
-                sw.filmImg.data[idx] = filmTone;
-                sw.filmImg.data[idx + 1] = filmTone;
-                sw.filmImg.data[idx + 2] = filmTone;
-                sw.filmImg.data[idx + 3] = 255;
-              }
-            }
-          }
-
-          for (const sw of swatchObjs) {
-            sw.colCtx.putImageData(sw.colImg, 0, 0);
-            sw.filmCtx.putImageData(sw.filmImg, 0, 0);
-            layers.push({
-              id: sw.id,
-              name: sw.name,
-              hex: sw.hex,
-              rgb: sw.rgb,
-              areaPct: ((sw.count / totalPixels) * 100).toFixed(1),
-              canvas: sw.colCtx.canvas,
-              filmCanvas: sw.filmCtx.canvas
-            });
-          }
-        }
-
-        state.layers = layers;
-        if (state.isolatedIndex !== null && state.isolatedIndex >= layers.length) {
-          state.isolatedIndex = null;
-        }
-        renderPaletteStrip();
-        renderDisplayCanvas();
-        dom.statusPill.classList.add('hidden');
-      }, 25);
-    }
-
-    // =========================================================================
-    // PALETTE STRIP RENDERING (HORIZONTAL BESIDE DOWNLOAD BUTTONS)
-    // =========================================================================
-    function renderPaletteStrip() {
-      dom.paletteStrip.innerHTML = '';
-      dom.btnClearIsolate.classList.toggle('hidden', state.isolatedIndex === null);
-
-      state.layers.forEach((layer, idx) => {
-        const active = state.isolatedIndex === idx;
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border text-left transition ${
-          active
-            ? 'bg-[#181715] text-[#FAF8F4] border-[#181715]'
-            : 'bg-[#FAF8F4] text-[#181715] border-[#DDD6CA] hover:border-[#181715]/50'
-        }`;
-        chip.innerHTML = `
-          <span class="w-5 h-5 rounded-lg border border-black/15 shrink-0" style="background:${layer.hex}"></span>
-          <span class="leading-tight">
-            <span class="block text-[11px] font-mono-code font-semibold">${layer.id} · ${layer.hex}</span>
-            <span class="block text-[10px] ${active ? 'text-[#D6CFC4]' : 'text-[#66615A]'}">${layer.areaPct}% area</span>
-          </span>
-        `;
-        chip.addEventListener('click', () => {
-          state.isolatedIndex = state.isolatedIndex === idx ? null : idx;
-          renderPaletteStrip();
-          renderDisplayCanvas();
-        });
-        dom.paletteStrip.appendChild(chip);
-      });
-    }
-
-    // =========================================================================
-    // MAIN DISPLAY CANVAS RENDERER
-    // =========================================================================
-    function renderDisplayCanvas() {
-      const { width: w, height: h, view, fabricBg, isolatedIndex, layers } = state;
-
-      if (view === 'grid') {
-        const cols = Math.min(3, Math.max(1, layers.length));
-        const rows = Math.ceil(Math.max(1, layers.length) / cols);
-        dom.displayCanvas.width = w * cols;
-        dom.displayCanvas.height = h * rows;
-      } else {
-        dom.displayCanvas.width = w;
-        dom.displayCanvas.height = h;
-      }
-
-      const ctx = displayCtx;
-      ctx.clearRect(0, 0, dom.displayCanvas.width, dom.displayCanvas.height);
-
-      if (view === 'grid') {
-        const cols = Math.min(3, Math.max(1, layers.length));
-        layers.forEach((layer, i) => {
-          const gx = (i % cols) * w;
-          const gy = Math.floor(i / cols) * h;
-          if (fabricBg !== 'transparent') {
-            ctx.fillStyle = fabricBg;
-            ctx.fillRect(gx, gy, w, h);
-          } else {
-            ctx.fillStyle = '#FAF8F4';
-            ctx.fillRect(gx, gy, w, h);
-          }
-          ctx.drawImage(layer.canvas, gx, gy);
-          ctx.fillStyle = 'rgba(24,23,21,0.78)';
-          ctx.fillRect(gx + 18, gy + 18, 280, 44);
-          ctx.fillStyle = '#FAF8F4';
-          ctx.font = '600 22px "JetBrains Mono", monospace';
-          ctx.fillText(`${layer.id} ${layer.hex} (${layer.areaPct}%)`, gx + 30, gy + 47);
-        });
-        applyZoomPan();
-        return;
-      }
-
-      if (fabricBg !== 'transparent') {
-        ctx.fillStyle = fabricBg;
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      if (view === 'original' && state.origImageData) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
-        ctx.drawImage(tmp, 0, 0);
-        applyZoomPan();
-        return;
-      }
-
-      // Draw separated layers (isolated or all)
-      layers.forEach((layer, idx) => {
-        if (isolatedIndex !== null && isolatedIndex !== idx) return;
-        ctx.drawImage(layer.canvas, 0, 0);
-      });
-
-      if (view === 'split' && state.origImageData) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        tmp.getContext('2d').putImageData(state.origImageData, 0, 0);
-        const halfW = Math.floor(w / 2);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, halfW, h);
-        ctx.clip();
-        ctx.drawImage(tmp, 0, 0);
-        ctx.restore();
-
-        ctx.strokeStyle = '#181715';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(halfW, 0);
-        ctx.lineTo(halfW, h);
-        ctx.stroke();
-      }
-
-      applyZoomPan();
-    }
-
-    function applyZoomPan() {
-      dom.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
-      dom.stageInner.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
-    }
-
-    function fitToStage() {
-      const stageRect = dom.stage.getBoundingClientRect();
-      const pad = 36;
-      const scaleX = (stageRect.width - pad) / dom.displayCanvas.width;
-      const scaleY = (stageRect.height - pad) / dom.displayCanvas.height;
-      state.zoom = Math.max(0.08, Math.min(2, Math.min(scaleX, scaleY)));
-      const scaledW = dom.displayCanvas.width * state.zoom;
-      const scaledH = dom.displayCanvas.height * state.zoom;
-      state.panX = Math.max(12, (stageRect.width - scaledW) / 2);
-      state.panY = Math.max(12, (stageRect.height - scaledH) / 2);
-      applyZoomPan();
-    }
-
-    // =========================================================================
-    // EXPORTS (.TXT, .ZIP FILMS & PNGS, LAYERED .PSD)
-    // =========================================================================
-    function downloadFile(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
-    dom.btnTxt.addEventListener('click', () => {
-      const lines = [
-        'PISAH WARNA v2 — DAFTAR SEPARASI & RASTER',
-        `Mode: ${state.mode.toUpperCase()}`,
-        `Ukuran: ${state.width} x ${state.height} px`,
-        `LPI: ${dom.lpi.value} | Bentuk: ${dom.dotShape.value} | DPI: ${dom.dpi.value}`,
-        '----------------------------------------',
-        ...state.layers.map(l => `${l.id} | ${l.name} | HEX: ${l.hex} | Area: ${l.areaPct}%`)
-      ];
-      downloadFile(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'daftar_warna.txt');
-    });
-
-    dom.btnZip.addEventListener('click', async () => {
-      if (typeof JSZip === 'undefined') return alert('JSZip belum termuat.');
-      const zip = new JSZip();
-      for (const layer of state.layers) {
-        const pngDataUrl = layer.canvas.toDataURL('image/png');
-        const filmDataUrl = layer.filmCanvas.toDataURL('image/png');
-        zip.file(`warna/${layer.id}_${layer.hex.replace('#', '')}.png`, pngDataUrl.split(',')[1], { base64: true });
-        zip.file(`film_afdruk/${layer.id}_film_bw.png`, filmDataUrl.split(',')[1], { base64: true });
-      }
-      const blob = await zip.generateAsync({ type: 'blob' });
-      downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.zip`);
-    });
-
-    // Uncompressed PSD builder with full-res RGBA layers
-    function buildLayeredPsdBlob(w, h, layers) {
-      const chunks = [];
-      const pushU16 = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, false); chunks.push(b); };
-      const pushU32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, false); chunks.push(b); };
-      const pushStr = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); chunks.push(b); };
-
-      // Header (26 bytes)
-      pushStr('8BPS');
-      pushU16(1);
-      chunks.push(new Uint8Array(6));
-      pushU16(4); // RGBA
-      pushU32(h);
-      pushU32(w);
-      pushU16(8);
-      pushU16(3); // RGB
-
-      // Color mode data & Image resources (empty)
-      pushU32(0);
-      pushU32(0);
-
-      // Build Layer Info section
-      const layerRecords = [];
-      const channelImageBlocks = [];
-
-      for (const layer of layers) {
-        const imgData = layer.canvas.getContext('2d').getImageData(0, 0, w, h).data;
-        const rPlane = new Uint8Array(w * h);
-        const gPlane = new Uint8Array(w * h);
-        const bPlane = new Uint8Array(w * h);
-        const aPlane = new Uint8Array(w * h);
-
-        for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-          rPlane[p] = imgData[i];
-          gPlane[p] = imgData[i + 1];
-          bPlane[p] = imgData[i + 2];
-          aPlane[p] = imgData[i + 3];
-        }
-
-        const planes = [
-          { id: 0, data: rPlane },
-          { id: 1, data: gPlane },
-          { id: 2, data: bPlane },
-          { id: -1, data: aPlane }
-        ];
-
-        const recParts = [];
-        const rBuf = new Uint8Array(16);
-        const dv = new DataView(rBuf.buffer);
-        dv.setInt32(0, 0, false);
-        dv.setInt32(4, 0, false);
-        dv.setInt32(8, h, false);
-        dv.setInt32(12, w, false);
-        recParts.push(rBuf);
-
-        // 4 channels
-        const chHdr = new Uint8Array(24);
-        const chDv = new DataView(chHdr.buffer);
-        chDv.setUint16(0, 4, false);
-        const planeByteLen = 2 + w * h;
-        const ids = [0, 1, 2, -1];
-        for (let c = 0; c < 4; c++) {
-          chDv.setInt16(2 + c * 6, ids[c], false);
-          chDv.setUint32(4 + c * 6, planeByteLen, false);
-        }
-        recParts.push(chHdr);
-
-        // Blend signature + mode ('norm') + opacity + clipping + flags + filler
-        const blend = new Uint8Array(12);
-        blend.set([56, 66, 73, 77], 0); // '8BIM'
-        blend.set([110, 111, 114, 109], 4); // 'norm'
-        blend[8] = 255;
-        blend[9] = 0;
-        blend[10] = 0;
-        blend[11] = 0;
-        recParts.push(blend);
-
-        const title = `${layer.id} ${layer.hex}`;
-        const nameBytes = new Uint8Array(1 + title.length);
-        nameBytes[0] = Math.min(255, title.length);
-        for (let i = 0; i < nameBytes[0]; i++) nameBytes[1 + i] = title.charCodeAt(i);
-        const paddedNameLen = Math.ceil((nameBytes.length + 3) / 4) * 4;
-        const extraBlock = new Uint8Array(4 + paddedNameLen);
-        const exDv = new DataView(extraBlock.buffer);
-        exDv.setUint32(0, paddedNameLen, false);
-        extraBlock.set(nameBytes, 4);
-        recParts.push(extraBlock);
-
-        layerRecords.push(recParts);
-
-        for (const pl of planes) {
-          const chData = new Uint8Array(2 + w * h);
-          new DataView(chData.buffer).setUint16(0, 0, false); // raw uncompressed
-          chData.set(pl.data, 2);
-          channelImageBlocks.push(chData);
-        }
-      }
-
-      const flatRecords = layerRecords.flat();
-      const recordsSize = flatRecords.reduce((acc, b) => acc + b.length, 0);
-      const channelsSize = channelImageBlocks.reduce((acc, b) => acc + b.length, 0);
-
-      const countBytes = new Uint8Array(2);
-      new DataView(countBytes.buffer).setInt16(0, layers.length, false);
-      const rawLayerInfoLen = countBytes.length + recordsSize + channelsSize;
-      const paddedLayerInfoLen = Math.ceil(rawLayerInfoLen / 2) * 2;
-      const padExtra = paddedLayerInfoLen - rawLayerInfoLen;
-
-      const layerMaskSectionLen = 4 + paddedLayerInfoLen;
-      pushU32(layerMaskSectionLen);
-      pushU32(paddedLayerInfoLen);
-      chunks.push(countBytes, ...flatRecords, ...channelImageBlocks);
-      if (padExtra > 0) chunks.push(new Uint8Array(padExtra));
-
-      // Composite merged image data (uncompressed)
-      const compCanvas = document.createElement('canvas');
-      compCanvas.width = w; compCanvas.height = h;
-      const compCtx = compCanvas.getContext('2d');
-      layers.forEach(l => compCtx.drawImage(l.canvas, 0, 0));
-      const compData = compCtx.getImageData(0, 0, w, h).data;
-
-      pushU16(0); // Raw compression
-      for (let chIdx = 0; chIdx < 4; chIdx++) {
-        const plane = new Uint8Array(w * h);
-        for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-          plane[p] = compData[i + chIdx];
-        }
-        chunks.push(plane);
-      }
-
-      return new Blob(chunks, { type: 'image/vnd.adobe.photoshop' });
-    }
-
-    dom.btnPsd.addEventListener('click', () => {
-      if (!state.layers.length) return;
-      const blob = buildLayeredPsdBlob(state.width, state.height, state.layers);
-      downloadFile(blob, `pisah_warna_${state.mode}_${state.width}x${state.height}.psd`);
-    });
-
-    // =========================================================================
-    // EVENT LISTENERS (MODE, CONTROLS, UPLOAD, PAN & ZOOM)
-    // =========================================================================
-    function setMode(newMode) {
-      state.mode = newMode;
-      state.isolatedIndex = null;
-      const isCmyk = newMode === 'cmyk';
-
-      dom.btnModeSpot.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-        !isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
-      }`;
-      dom.btnModeCMYK.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-        isCmyk ? 'bg-[#181715] text-[#FAF8F4]' : 'text-[#4A453E] hover:text-[#181715]'
-      }`;
-
-      dom.spotControls.classList.toggle('hidden', isCmyk);
-      dom.cmykControls.classList.toggle('hidden', !isCmyk);
-      dom.solidThresholdWrap.classList.toggle('hidden', isCmyk);
-      dom.sec1Title.textContent = isCmyk
-        ? '1. Separasi CMYK (Hanya Raster 4 Warna)'
-        : '1. Palet & Kuantisasi Warna (CIE Lab)';
-      dom.modePill.textContent = isCmyk ? 'CMYK 4CH' : 'CIE LAB';
-      dom.angleLabel.textContent = isCmyk ? 'Sudut Acuan (°)' : 'Sudut Titik (°)';
-
-      runSeparation();
-    }
-
-    dom.btnModeSpot.addEventListener('click', () => setMode('spot'));
-    dom.btnModeCMYK.addEventListener('click', () => setMode('cmyk'));
-
-    const sliderBindings = [
-      [dom.numColors, dom.numColorsVal, v => v],
-      [dom.brightQuota, dom.brightQuotaVal, v => v],
-      [dom.kBoost, dom.kBoostVal, v => `${v}%`],
-      [dom.inkGain, dom.inkGainVal, v => `${v}%`],
-      [dom.lpi, dom.lpiVal, v => v],
-      [dom.angle, dom.angleVal, v => `${v}°`],
-      [dom.dpi, dom.dpiVal, v => v],
-      [dom.solidDelta, dom.solidDeltaVal, v => Number(v).toFixed(1)]
-    ];
-
-    sliderBindings.forEach(([input, label, fmt]) => {
-      input.addEventListener('input', () => {
-        label.textContent = fmt(input.value);
-      });
-      input.addEventListener('change', runSeparation);
-    });
-
-    [dom.rasterMode, dom.dotShape].forEach(el => el.addEventListener('change', runSeparation));
-    dom.btnProcess.addEventListener('click', runSeparation);
-
-    function loadSample() {
-      state.width = 1600;
-      state.height = 1200;
-      state.origImageData = createGradientFlowerSample(1600, 1200);
-      dom.dimBadge.textContent = '1600 × 1200 px · 1:1 Asli';
-      runSeparation();
-      setTimeout(fitToStage, 60);
-    }
-
-    dom.btnSample.addEventListener('click', loadSample);
-
-    dom.fileInput.addEventListener('change', e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          state.width = img.naturalWidth;
-          state.height = img.naturalHeight;
-          const c = document.createElement('canvas');
-          c.width = state.width;
-          c.height = state.height;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          state.origImageData = ctx.getImageData(0, 0, state.width, state.height);
-          const mp = ((state.width * state.height) / 1e6).toFixed(2);
-          dom.dimBadge.textContent = `${state.width} × ${state.height} px (${mp} MP · 1:1 Asli)`;
-          runSeparation();
-          setTimeout(fitToStage, 60);
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    // View tabs
-    document.querySelectorAll('.view-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.view-tab').forEach(b => {
-          b.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold text-[#4A453E] hover:bg-[#E9E3D8]';
-        });
-        btn.className = 'view-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-[#181715] text-[#FAF8F4]';
-        state.view = btn.dataset.view;
-        renderDisplayCanvas();
-        fitToStage();
-      });
-    });
-
-    // Fabric background swatches
-    document.querySelectorAll('.bg-swatch').forEach(sw => {
-      sw.addEventListener('click', () => {
-        document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('ring-2', 'ring-[#181715]'));
-        sw.classList.add('ring-2', 'ring-[#181715]');
-        state.fabricBg = sw.dataset.bg;
-        renderDisplayCanvas();
-      });
-    });
-
-    dom.btnClearIsolate.addEventListener('click', () => {
-      state.isolatedIndex = null;
-      renderPaletteStrip();
-      renderDisplayCanvas();
-    });
-
-    // Zoom & Drag-to-Pan
-    document.getElementById('zoomIn').addEventListener('click', () => {
-      state.zoom = Math.min(3, state.zoom * 1.2);
-      applyZoomPan();
-    });
-    document.getElementById('zoomOut').addEventListener('click', () => {
-      state.zoom = Math.max(0.08, state.zoom / 1.2);
-      applyZoomPan();
-    });
-    document.getElementById('zoom100').addEventListener('click', () => {
-      state.zoom = 1;
-      applyZoomPan();
-    });
-    document.getElementById('zoomFit').addEventListener('click', fitToStage);
-
-    dom.stage.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      state.zoom = Math.max(0.08, Math.min(3, state.zoom * factor));
-      applyZoomPan();
-    }, { passive: false });
-
-    dom.stage.addEventListener('mousedown', e => {
-      state.isDragging = true;
-      state.dragStartX = e.clientX - state.panX;
-      state.dragStartY = e.clientY - state.panY;
-    });
-
-    window.addEventListener('mousemove', e => {
-      if (!state.isDragging) return;
-      state.panX = e.clientX - state.dragStartX;
-      state.panY = e.clientY - state.dragStartY;
-      applyZoomPan();
-    });
-
-    window.addEventListener('mouseup', () => {
-      state.isDragging = false;
-    });
-
-    window.addEventListener('resize', fitToStage);
-
-    // Initial boot
-    loadSample();
-  </script>
-</body>
-</html>
+    function createGradientFlower
