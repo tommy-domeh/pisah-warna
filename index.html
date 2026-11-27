@@ -412,7 +412,7 @@
 
             <div
               id="preview-transform-layer"
-              class="hidden origin-center will-change-transform flex items-center justify-center"
+              class="hidden origin-center will-change-transform flex items-center justify-center pointer-events-none"
               style="transform: translate(0px, 0px) scale(1);"
             >
               <canvas id="canvas-preview" class="max-w-full max-h-[395px] h-auto rounded-lg shadow-sm pointer-events-none"></canvas>
@@ -745,24 +745,68 @@
     });
 
     // Event unggah file gambar (Input File + Drag & Drop di Preview)
+    function extractDroppedFile(dataTransfer) {
+      if (!dataTransfer) return null;
+      if (dataTransfer.files && dataTransfer.files.length > 0) {
+        return dataTransfer.files[0];
+      }
+      if (dataTransfer.items && dataTransfer.items.length > 0) {
+        for (let i = 0; i < dataTransfer.items.length; i++) {
+          const item = dataTransfer.items[i];
+          if (item.kind === "file") {
+            const f = item.getAsFile();
+            if (f) return f;
+          }
+        }
+      }
+      return null;
+    }
+
     function handleSelectedFile(file) {
-      if (!file) return;
-      if (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name)) {
+      if (!file) {
+        showToast("Tidak ada file gambar yang terbaca saat dilepas.", "Gagal Membaca File", "warn");
+        return;
+      }
+      if (file.type && !file.type.startsWith("image/") && !/\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(file.name)) {
         showToast("Format file harus berupa gambar (JPG, PNG, WebP).", "Format Tidak Didukung", "warn");
         return;
       }
 
-      const bufReader = new FileReader();
-      bufReader.onload = (ev) => {
-        const detectedDpi = extractImageDpi(ev.target.result, file.type);
+      const fileName = file.name || "gambar_drop.png";
+      const fileType = file.type || "";
+
+      const loadWithDataUrl = (detectedDpi = 300) => {
         const dataReader = new FileReader();
         dataReader.onload = (dEv) => {
-          loadImageFromSource(dEv.target.result, file.name, detectedDpi, true);
+          loadImageFromSource(dEv.target.result, fileName, detectedDpi, true);
+        };
+        dataReader.onerror = () => {
+          const objUrl = URL.createObjectURL(file);
+          loadImageFromSource(objUrl, fileName, detectedDpi, true);
         };
         dataReader.readAsDataURL(file);
       };
-      bufReader.readAsArrayBuffer(file);
+
+      try {
+        const bufReader = new FileReader();
+        bufReader.onload = (ev) => {
+          const detectedDpi = extractImageDpi(ev.target.result, fileType);
+          loadWithDataUrl(detectedDpi);
+        };
+        bufReader.onerror = () => loadWithDataUrl(300);
+        bufReader.readAsArrayBuffer(file);
+      } catch (err) {
+        loadWithDataUrl(300);
+      }
     }
+
+    // Cegah browser membuka file di tab baru saat drag & drop di mana saja pada halaman
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+    });
 
     dom.btnPickFile.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -774,6 +818,7 @@
     dom.filePicker.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       handleSelectedFile(file);
+      e.target.value = "";
     });
 
     dom.emptyUploadPrompt.addEventListener("click", () => {
@@ -792,6 +837,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      dom.previewDropOverlay.classList.remove("hidden");
     });
 
     dom.previewViewport.addEventListener("dragleave", (e) => {
@@ -808,7 +854,7 @@
       e.stopPropagation();
       previewDragCounter = 0;
       dom.previewDropOverlay.classList.add("hidden");
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      const file = extractDroppedFile(e.dataTransfer);
       handleSelectedFile(file);
     });
 
