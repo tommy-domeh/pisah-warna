@@ -427,17 +427,16 @@
             </div>
           </div>
 
-          <!-- Bar Atas Preview -->
+          <!-- Bar Kontrol Zoom, Hapus Background Cepat, Layer Background & Unduh Preview -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span id="preview-filename" class="text-xs font-semibold text-slate-800 font-mono-code truncate">
+              <span id="preview-filename" class="text-xs font-semibold text-slate-700 font-mono-code truncate">
                 belum_ada_gambar.png
               </span>
               <span id="preview-zoom-label" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono-code text-[11px] font-semibold text-slate-700">
                 100%
               </span>
             </div>
-
             <div class="flex flex-wrap items-center gap-1.5">
               <button
                 id="btn-preview-zoom-out"
@@ -459,6 +458,7 @@
                 id="btn-preview-zoom-reset"
                 type="button"
                 class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 cursor-pointer"
+                title="Reset tampilan"
               >
                 Reset
               </button>
@@ -466,11 +466,11 @@
                 id="btn-quick-remove-bg"
                 type="button"
                 class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition cursor-pointer"
-                title="Hapus warna latar tepi otomatis"
+                title="Hapus background tepi gambar otomatis"
               >
                 Hapus Background
               </button>
-              <div class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5">
+              <div class="relative inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5">
                 <button
                   id="btn-toggle-bg-layer"
                   type="button"
@@ -479,19 +479,72 @@
                 >
                   + Layer Background
                 </button>
-                <label
+                <div
                   id="wrap-bg-color-wheel"
-                  class="hidden inline-flex items-center gap-1 pl-1 border-l border-slate-200 cursor-pointer"
-                  title="Pilih warna background (Color Wheel)"
+                  class="hidden relative inline-flex items-center gap-1 pl-1.5 border-l border-slate-200"
                 >
-                  <input
-                    id="input-bg-layer-color"
-                    type="color"
-                    value="#111827"
-                    class="w-5 h-5 p-0 border-0 rounded cursor-pointer bg-transparent"
-                  />
-                  <span id="bg-layer-hex-label" class="font-mono-code text-[10px] font-semibold text-slate-600">#111827</span>
-                </label>
+                  <button
+                    id="btn-open-color-popover"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-slate-100 cursor-pointer"
+                    title="Pilih warna background"
+                  >
+                    <span id="bg-layer-swatch" class="w-4 h-4 rounded border border-slate-300 shadow-inner inline-block" style="background-color: #111827;"></span>
+                    <span id="bg-layer-hex-label" class="font-mono-code text-[10px] font-semibold text-slate-600">#111827</span>
+                  </button>
+
+                  <!-- Popover Color Picker Ringan (Tanpa Dialog OS Berat) -->
+                  <div
+                    id="custom-color-popover"
+                    class="hidden absolute right-0 top-8 z-50 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl space-y-2.5"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-slate-700">Warna Layer Background</span>
+                      <button id="btn-close-color-popover" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+                    </div>
+
+                    <!-- Kotak Saturasi/Kecerahan + Slider Hue Ringan -->
+                    <div
+                      id="cp-sv-box"
+                      class="relative h-28 w-full rounded-lg border border-slate-300 cursor-crosshair overflow-hidden select-none"
+                      style="background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(220, 100%, 50%));"
+                    >
+                      <span
+                        id="cp-sv-cursor"
+                        class="pointer-events-none absolute w-3.5 h-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md"
+                        style="left: 53%; top: 85%;"
+                      ></span>
+                    </div>
+
+                    <input
+                      id="cp-hue-slider"
+                      type="range"
+                      min="0"
+                      max="360"
+                      value="220"
+                      class="w-full h-2.5 rounded-lg appearance-none cursor-pointer"
+                      style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
+                    />
+
+                    <!-- Preset Warna Kaos Sablon Populer -->
+                    <div>
+                      <div class="text-[10px] font-medium text-slate-500 mb-1">Warna kaos populer:</div>
+                      <div id="cp-preset-swatches" class="grid grid-cols-7 gap-1"></div>
+                    </div>
+
+                    <!-- Input HEX Manual -->
+                    <div class="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                      <span class="text-[11px] font-mono-code text-slate-500">HEX</span>
+                      <input
+                        id="cp-hex-input"
+                        type="text"
+                        maxlength="7"
+                        value="#111827"
+                        class="flex-1 min-w-0 rounded-md border border-slate-300 px-2 py-1 font-mono-code text-xs uppercase text-slate-800 focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <a
                 id="btn-download-preview"
@@ -528,12 +581,11 @@
             <!-- Layer Canvas Transformable -->
             <div
               id="preview-transform-layer"
-              class="hidden origin-center will-change-transform flex items-center justify-center pointer-events-none"
-              style="transform: translate3d(0px, 0px, 0px) scale(1);"
+              class="hidden origin-center flex items-center justify-center pointer-events-none"
+              style="transform: translate3d(0px, 0px, 0px) scale(1); backface-visibility: hidden;"
             >
-              <div class="relative inline-flex items-center justify-center rounded-lg shadow-sm overflow-hidden">
-                <div id="preview-bg-backdrop" class="hidden absolute inset-0 pointer-events-none" style="background-color: #111827;"></div>
-                <canvas id="canvas-preview" class="relative z-10 max-w-full max-h-[410px] h-auto pointer-events-none"></canvas>
+              <div id="preview-canvas-wrapper" class="relative inline-flex items-center justify-center rounded-lg shadow-sm overflow-hidden">
+                <canvas id="canvas-preview" class="max-w-full max-h-[410px] h-auto pointer-events-none"></canvas>
               </div>
             </div>
 
@@ -757,14 +809,22 @@
       btnQuickRemoveBg: document.getElementById("btn-quick-remove-bg"),
       btnToggleBgLayer: document.getElementById("btn-toggle-bg-layer"),
       wrapBgColorWheel: document.getElementById("wrap-bg-color-wheel"),
-      inputBgLayerColor: document.getElementById("input-bg-layer-color"),
+      btnOpenColorPopover: document.getElementById("btn-open-color-popover"),
+      btnCloseColorPopover: document.getElementById("btn-close-color-popover"),
+      customColorPopover: document.getElementById("custom-color-popover"),
+      bgLayerSwatch: document.getElementById("bg-layer-swatch"),
       bgLayerHexLabel: document.getElementById("bg-layer-hex-label"),
+      cpSvBox: document.getElementById("cp-sv-box"),
+      cpSvCursor: document.getElementById("cp-sv-cursor"),
+      cpHueSlider: document.getElementById("cp-hue-slider"),
+      cpPresetSwatches: document.getElementById("cp-preset-swatches"),
+      cpHexInput: document.getElementById("cp-hex-input"),
       btnDownloadPreview: document.getElementById("btn-download-preview"),
 
       previewViewport: document.getElementById("preview-viewport"),
       previewEmptyState: document.getElementById("preview-empty-state"),
       previewTransformLayer: document.getElementById("preview-transform-layer"),
-      previewBgBackdrop: document.getElementById("preview-bg-backdrop"),
+      previewCanvasWrapper: document.getElementById("preview-canvas-wrapper"),
       previewDropOverlay: document.getElementById("preview-drop-overlay"),
       canvasPreview: document.getElementById("canvas-preview"),
 
@@ -932,10 +992,20 @@
         dom.btnToggleBgLayer.classList.toggle("text-indigo-700", bgOn);
         dom.btnToggleBgLayer.classList.toggle("text-slate-700", !bgOn);
         dom.wrapBgColorWheel.classList.toggle("hidden", !bgOn);
+        if (!bgOn && dom.customColorPopover) {
+          dom.customColorPopover.classList.add("hidden");
+        }
       }
-      if (dom.previewBgBackdrop) {
-        dom.previewBgBackdrop.style.backgroundColor = appState.bgLayerColor;
-        dom.previewBgBackdrop.classList.toggle("hidden", !appState.bgLayerEnabled);
+      if (dom.previewCanvasWrapper) {
+        dom.previewCanvasWrapper.style.backgroundColor = appState.bgLayerEnabled
+          ? appState.bgLayerColor
+          : "transparent";
+      }
+      if (dom.bgLayerSwatch) {
+        dom.bgLayerSwatch.style.backgroundColor = appState.bgLayerColor;
+      }
+      if (dom.bgLayerHexLabel) {
+        dom.bgLayerHexLabel.textContent = appState.bgLayerColor.toUpperCase();
       }
     }
 
@@ -2383,6 +2453,23 @@
           layerAndMaskSection.set(ch, cursor);
           cursor += ch.length;
         }
+      }
+
+      return new Blob(
+        [
+          fileHeader,
+          colorModeData,
+          imgResSection,
+          layerAndMaskSection,
+          compHeader,
+          compR,
+          compG,
+          compB
+        ],
+        { type: "application/octet-stream" }
+      );
+    }
+
     // Zoom & Pan Preview (GPU-accelerated + requestAnimationFrame)
     let previewTransformRaf = null;
     function schedulePreviewTransform() {
@@ -2473,7 +2560,7 @@
       if (appState.hasSeparated && dom.selectSepMode.value === "raster") runColorSeparation();
     });
 
-    // Event Hapus Background & Layer Background + Color Wheel
+    // Event Hapus Background & Layer Background + Custom Lightweight Color Picker
     dom.chkRemoveBg.addEventListener("change", () => {
       dom.removeBgControls.classList.toggle("hidden", !dom.chkRemoveBg.checked);
       syncQuickBgButtonsUI();
@@ -2503,14 +2590,118 @@
       syncQuickBgButtonsUI();
       refreshPreviewWithBgLayer();
       if (appState.bgLayerEnabled) {
+        dom.customColorPopover.classList.remove("hidden");
         showToast(`Layer background ${appState.bgLayerColor.toUpperCase()} aktif (ikut diekspor ke .PSD).`, "Layer Background");
       }
     });
 
-    dom.inputBgLayerColor.addEventListener("input", () => {
-      appState.bgLayerColor = dom.inputBgLayerColor.value;
-      dom.bgLayerHexLabel.textContent = appState.bgLayerColor.toUpperCase();
-      if (appState.bgLayerEnabled) refreshPreviewWithBgLayer();
+    // Helper Konversi HSV <-> HEX untuk Custom Color Picker Ringan
+    const cpState = { h: 220, s: 0.53, v: 0.15, draggingSv: false };
+    const SHIRT_PRESETS = [
+      "#111827", "#000000", "#FFFFFF", "#F8FAFC", "#DC2626", "#2563EB", "#16A34A",
+      "#F59E0B", "#7C3AED", "#DB2777", "#0D9488", "#78350F", "#334155", "#FEF3C7"
+    ];
+
+    function hsvToHex(h, s, v) {
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return `#${rgbToHex([(r + m) * 255, (g + m) * 255, (b + m) * 255])}`;
+    }
+
+    function hexToHsv(hex) {
+      const [r, g, b] = hexToRgbArray(hex).map((v) => v / 255);
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      if (d !== 0) {
+        if (max === r) h = 60 * (((g - b) / d) % 6);
+        else if (max === g) h = 60 * ((b - r) / d + 2);
+        else h = 60 * ((r - g) / d + 4);
+      }
+      if (h < 0) h += 360;
+      const s = max === 0 ? 0 : d / max;
+      return { h: Math.round(h), s, v: max };
+    }
+
+    function applyBgColorSelection(hex, syncHsv = true) {
+      const normalized = hex.startsWith("#") ? hex.toUpperCase() : `#${hex.toUpperCase()}`;
+      if (!/^#[0-9A-F]{6}$/.test(normalized)) return;
+      appState.bgLayerColor = normalized;
+      dom.cpHexInput.value = normalized;
+      if (syncHsv) {
+        const parsed = hexToHsv(normalized);
+        cpState.h = parsed.h;
+        cpState.s = parsed.s;
+        cpState.v = parsed.v;
+      }
+      dom.cpHueSlider.value = cpState.h;
+      dom.cpSvBox.style.background = `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${cpState.h}, 100%, 50%))`;
+      dom.cpSvCursor.style.left = `${Math.round(cpState.s * 100)}%`;
+      dom.cpSvCursor.style.top = `${Math.round((1 - cpState.v) * 100)}%`;
+      syncQuickBgButtonsUI();
+    }
+
+    function updateSvFromPointer(clientX, clientY) {
+      const rect = dom.cpSvBox.getBoundingClientRect();
+      cpState.s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      cpState.v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+      applyBgColorSelection(hsvToHex(cpState.h, cpState.s, cpState.v), false);
+    }
+
+    SHIRT_PRESETS.forEach((hex) => {
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "w-6 h-6 rounded-md border border-slate-300 hover:scale-110 transition cursor-pointer";
+      sw.style.backgroundColor = hex;
+      sw.title = hex;
+      sw.addEventListener("click", () => applyBgColorSelection(hex, true));
+      dom.cpPresetSwatches.appendChild(sw);
+    });
+
+    dom.btnOpenColorPopover.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dom.customColorPopover.classList.toggle("hidden");
+    });
+    dom.btnCloseColorPopover.addEventListener("click", () => {
+      dom.customColorPopover.classList.add("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (!dom.wrapBgColorWheel.contains(e.target)) {
+        dom.customColorPopover.classList.add("hidden");
+      }
+    });
+
+    dom.cpSvBox.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      cpState.draggingSv = true;
+      updateSvFromPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (cpState.draggingSv) updateSvFromPointer(e.clientX, e.clientY);
+    }, { passive: true });
+    window.addEventListener("mouseup", () => {
+      cpState.draggingSv = false;
+    });
+
+    dom.cpHueSlider.addEventListener("input", () => {
+      cpState.h = parseInt(dom.cpHueSlider.value, 10) || 0;
+      applyBgColorSelection(hsvToHex(cpState.h, cpState.s, cpState.v), false);
+    });
+
+    dom.cpHexInput.addEventListener("input", () => {
+      let val = dom.cpHexInput.value.trim();
+      if (!val.startsWith("#")) val = `#${val}`;
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        applyBgColorSelection(val, true);
+      }
     });
 
     // Event Unduh & Salin
