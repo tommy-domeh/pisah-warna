@@ -90,10 +90,10 @@
             <input
               id="input-file-path"
               type="text"
-              placeholder="Unggah file JPG / PNG..."
+              placeholder="Unggah file JPG / PNG / PSD..."
               class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
-            <input id="file-picker" type="file" accept="image/*" class="sr-only" />
+            <input id="file-picker" type="file" accept="image/*,.psd,application/vnd.adobe.photoshop" class="sr-only" />
             <label
               id="btn-pick-file"
               for="file-picker"
@@ -395,7 +395,7 @@
             >
               <div class="rounded-2xl bg-white/95 px-5 py-3 shadow-lg border border-indigo-200 text-center">
                 <p class="text-xs sm:text-sm font-bold text-indigo-700">Lepaskan file gambar di sini</p>
-                <p class="text-[11px] text-slate-500 mt-0.5">Mendukung JPG, PNG, WebP resolusi penuh</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Mendukung JPG, PNG, WebP, dan PSD resolusi penuh</p>
               </div>
             </div>
 
@@ -406,7 +406,7 @@
               </div>
               <p class="text-sm font-semibold text-slate-800">Pilih atau Seret Gambar ke Sini</p>
               <p class="text-xs text-slate-500 leading-relaxed">
-                Tarik &amp; lepas (drag &amp; drop) file JPG/PNG langsung ke kotak ini, atau klik tombol biru <strong class="text-indigo-600">Pilih...</strong> di kiri.
+                Tarik &amp; lepas (drag &amp; drop) file JPG, PNG, atau <strong>PSD</strong> langsung ke kotak ini, atau klik tombol biru <strong class="text-indigo-600">Pilih...</strong> di kiri.
               </p>
             </div>
 
@@ -768,10 +768,260 @@
         showToast("Tidak ada file gambar yang terbaca saat dilepas.", "Gagal Membaca File", "warn");
         return;
       }
-      if (file.type && !file.type.startsWith("image/") && !/\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(file.name)) {
-        showToast("Format file harus berupa gambar (JPG, PNG, WebP).", "Format Tidak Didukung", "warn");
+      const isPsdFile = /\.psd$/i.test(file.name || "") || file.type === "image/vnd.adobe.photoshop" || file.type === "application/vnd.adobe.photoshop";
+      if (!isPsdFile && file.type && !file.type.startsWith("image/") && !/\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(file.name)) {
+        showToast("Format file harus berupa gambar (JPG, PNG, WebP, atau PSD).", "Format Tidak Didukung", "warn");
         return;
       }
+
+      const fileName = file.name || (isPsdFile ? "desain.psd" : "gambar_drop.png");
+      const fileType = file.type || "";
+
+      if (isPsdFile) {
+        const psdReader = new FileReader();
+        psdReader.onload = async (ev) => {
+          try {
+            appendLog(`Membaca struktur file Adobe Photoshop (.PSD): "${fileName}"...`);
+            const parsed = await parsePsdFileToDataUrl(ev.target.result);
+            appState.detectedMode = parsed.modeLabel;
+            loadImageFromSource(parsed.dataUrl, fileName, parsed.dpi, false);
+          } catch (err) {
+            console.error(err);
+            appendLog(`Gagal membaca PSD: ${err.message}`, "error");
+            showToast(err.message || "File PSD tidak dapat dibaca. Pastikan opsi 'Maximize Compatibility' aktif saat menyimpan PSD.", "Error Membaca PSD", "error");
+          }
+        };
+        psdReader.onerror = () => {
+          showToast("Gagal membaca berkas PSD dari disk.", "Error", "error");
+        };
+        psdReader.readAsArrayBuffer(file);
+        return;
+      }
+
+      const loadWithDataUrl = (detectedDpi = 300) => {
+        const dataReader = new FileReader();
+        dataReader.onload = (dEv) => {
+          loadImageFromSource(dEv.target.result, fileName, detectedDpi, false);
+        };
+        dataReader.onerror = () => {
+          const objUrl = URL.createObjectURL(file);
+          loadImageFromSource(objUrl, fileName, detectedDpi, false);
+        };
+        dataReader.readAsDataURL(file);
+      };
+
+      try {
+        const bufReader = new FileReader();
+        bufReader.onload = (ev) => {
+          const detectedDpi = extractImageDpi(ev.target.result, fileType);
+          loadWithDataUrl(detectedDpi);
+        };
+        bufReader.onerror = () => loadWithDataUrl(300);
+        bufReader.readAsArrayBuffer(file);
+      } catch (err) {
+        loadWithDataUrl(300);
+      }
+    }
+
+    /**
+     * Parser Biner Adobe Photoshop (.PSD) — Membaca Header, DPI (ResolutionInfo),
+     * dan Composite Image Data (Raw maupun PackBits RLE) untuk mode RGB, CMYK, & Grayscale.
+     */
+    async function parsePsdFileToDataUrl(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const bytes = new Uint8Array(arrayBuffer);
+      if (bytes.length < 26) throw new Error("Berkas PSD terlalu kecil atau rusak.");
+
+      // Cek signature '8BPS' (0x38425053)
+      if (view.getUint32(0) !== 0x38425053) {
+        throw new Error("Signature file bukan format Adobe Photoshop (.PSD) yang valid.");
+      }
+
+      const version = view.getUint16(4);
+      if (version !== 1) {
+        throw new Error("Format PSB (Large Document > 2GB) belum didukung; simpan sebagai .PSD standar.");
+      }
+
+      const numChannels = view.getUint16(12);
+      const height = view.getUint32(14);
+      const width = view.getUint32(18);
+      const depth = view.getUint16(22);
+      const colorMode = view.getUint16(24); // 1=Grayscale, 3=RGB, 4=CMYK
+
+      if (depth !== 8 && depth !== 16) {
+        throw new Error(`Kedalaman bit ${depth}-bit tidak didukung (gunakan PSD 8-bit atau 16-bit).`);
+      }
+      if (colorMode !== 1 && colorMode !== 3 && colorMode !== 4) {
+        throw new Error(`Mode warna PSD (kode ${colorMode}) belum didukung; ubah ke RGB atau CMYK terlebih dahulu.`);
+      }
+
+      let offset = 26;
+
+      // 1. Color Mode Data Section
+      const colorModeDataLen = view.getUint32(offset);
+      offset += 4 + colorModeDataLen;
+
+      // 2. Image Resources Section (ekstraksi DPI dari resource ID 1005 / 0x03ED)
+      const imgResourcesLen = view.getUint32(offset);
+      offset += 4;
+      const imgResEnd = offset + imgResourcesLen;
+      let detectedDpi = 300;
+      let rPtr = offset;
+      while (rPtr + 12 <= imgResEnd) {
+        const sig = view.getUint32(rPtr);
+        if (sig !== 0x3842494d) break; // '8BIM'
+        const resId = view.getUint16(rPtr + 4);
+        const nameLen = bytes[rPtr + 6];
+        const paddedNameLen = (nameLen + 2) & ~1;
+        const dataSize = view.getUint32(rPtr + 6 + paddedNameLen);
+        const dataStart = rPtr + 6 + paddedNameLen + 4;
+        if (resId === 0x03ed && dataSize >= 16 && dataStart + 4 <= imgResEnd) {
+          const hResFixed = view.getUint32(dataStart);
+          const hResUnit = view.getUint16(dataStart + 4);
+          const rawDpi = hResFixed / 65536;
+          if (rawDpi > 1) {
+            detectedDpi = hResUnit === 2 ? Math.round(rawDpi * 2.54) : Math.round(rawDpi);
+          }
+        }
+        rPtr = dataStart + ((dataSize + 1) & ~1);
+      }
+      offset = imgResEnd;
+
+      // 3. Layer and Mask Information Section
+      const layerMaskLen = view.getUint32(offset);
+      offset += 4 + layerMaskLen;
+
+      if (offset + 2 > bytes.length) {
+        throw new Error("Data gambar gabungan tidak ditemukan. Aktifkan 'Maximize Compatibility' saat menyimpan PSD.");
+      }
+
+      // 4. Image Data Section (Composite Image)
+      const compression = view.getUint16(offset);
+      offset += 2;
+
+      const totalPixels = width * height;
+      const bytesPerSample = depth === 16 ? 2 : 1;
+      const planes = Array.from({ length: numChannels }, () => new Uint8Array(totalPixels));
+
+      if (compression === 0) {
+        // Raw Uncompressed
+        for (let c = 0; c < numChannels; c++) {
+          const plane = planes[c];
+          for (let p = 0; p < totalPixels; p++) {
+            if (offset >= bytes.length) break;
+            plane[p] = bytes[offset]; // Ambil MSB untuk 8-bit maupun 16-bit big-endian
+            offset += bytesPerSample;
+          }
+        }
+      } else if (compression === 1) {
+        // PackBits RLE
+        const totalScanlines = height * numChannels;
+        const rowByteCounts = new Uint16Array(totalScanlines);
+        for (let s = 0; s < totalScanlines; s++) {
+          rowByteCounts[s] = view.getUint16(offset);
+          offset += 2;
+        }
+
+        let scanIdx = 0;
+        for (let c = 0; c < numChannels; c++) {
+          const plane = planes[c];
+          const rowScratch = new Uint8Array(width * bytesPerSample);
+          for (let y = 0; y < height; y++) {
+            const lineLen = rowByteCounts[scanIdx++];
+            const lineEnd = Math.min(bytes.length, offset + lineLen);
+            let outPos = 0;
+            while (offset < lineEnd && outPos < rowScratch.length) {
+              const header = view.getInt8(offset++);
+              if (header >= 0) {
+                const count = header + 1;
+                for (let k = 0; k < count && offset < lineEnd && outPos < rowScratch.length; k++) {
+                  rowScratch[outPos++] = bytes[offset++];
+                }
+              } else if (header !== -128) {
+                const count = 1 - header;
+                const val = offset < lineEnd ? bytes[offset++] : 0;
+                for (let k = 0; k < count && outPos < rowScratch.length; k++) {
+                  rowScratch[outPos++] = val;
+                }
+              }
+            }
+            offset = lineEnd;
+
+            const dstRowStart = y * width;
+            if (bytesPerSample === 1) {
+              plane.set(rowScratch, dstRowStart);
+            } else {
+              for (let x = 0; x < width; x++) {
+                plane[dstRowStart + x] = rowScratch[x * 2];
+              }
+            }
+          }
+        }
+      } else {
+        throw new Error(`Kompresi ZIP PSD (kode ${compression}) belum didukung; simpan PSD dengan kompatibilitas standar.`);
+      }
+
+      // Render ke canvas sementara lalu ekspor sebagai PNG Data URL
+      const tmpCanvas = document.createElement("canvas");
+      tmpCanvas.width = width;
+      tmpCanvas.height = height;
+      const tmpCtx = tmpCanvas.getContext("2d");
+      const outImg = tmpCtx.createImageData(width, height);
+      const outData = outImg.data;
+
+      let modeLabel = "RGB";
+      if (colorMode === 3) {
+        // RGB (+ optional Alpha channel 3)
+        modeLabel = numChannels >= 4 ? "RGBA" : "RGB";
+        const pR = planes[0];
+        const pG = planes[1] || pR;
+        const pB = planes[2] || pR;
+        const pA = numChannels >= 4 ? planes[3] : null;
+        for (let p = 0; p < totalPixels; p++) {
+          const o = p * 4;
+          outData[o] = pR[p];
+          outData[o + 1] = pG[p];
+          outData[o + 2] = pB[p];
+          outData[o + 3] = pA ? pA[p] : 255;
+        }
+      } else if (colorMode === 4) {
+        // CMYK (di Photoshop: 0 = 100% tinta, 255 = 0% tinta)
+        modeLabel = "CMYK";
+        const pC = planes[0];
+        const pM = planes[1] || pC;
+        const pY = planes[2] || pC;
+        const pK = planes[3] || pC;
+        const pA = numChannels >= 5 ? planes[4] : null;
+        for (let p = 0; p < totalPixels; p++) {
+          const c = (255 - pC[p]) / 255;
+          const m = (255 - pM[p]) / 255;
+          const y = (255 - pY[p]) / 255;
+          const k = (255 - pK[p]) / 255;
+          const o = p * 4;
+          outData[o] = Math.round(255 * (1 - c) * (1 - k));
+          outData[o + 1] = Math.round(255 * (1 - m) * (1 - k));
+          outData[o + 2] = Math.round(255 * (1 - y) * (1 - k));
+          outData[o + 3] = pA ? pA[p] : 255;
+        }
+      } else {
+        // Grayscale
+        modeLabel = "Grayscale";
+        const pG = planes[0];
+        const pA = numChannels >= 2 ? planes[1] : null;
+        for (let p = 0; p < totalPixels; p++) {
+          const o = p * 4;
+          outData[o] = pG[p];
+          outData[o + 1] = pG[p];
+          outData[o + 2] = pG[p];
+          outData[o + 3] = pA ? pA[p] : 255;
+        }
+      }
+
+      tmpCtx.putImageData(outImg, 0, 0);
+      const blob = await canvasToBlobAsync(tmpCanvas);
+      const dataUrl = URL.createObjectURL(blob);
+      return { dataUrl, width, height, dpi: detectedDpi, modeLabel };
+    }
 
       const fileName = file.name || "gambar_drop.png";
       const fileType = file.type || "";
