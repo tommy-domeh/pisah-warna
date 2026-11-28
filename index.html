@@ -1023,34 +1023,6 @@
       return { dataUrl, width, height, dpi: detectedDpi, modeLabel };
     }
 
-      const fileName = file.name || "gambar_drop.png";
-      const fileType = file.type || "";
-
-      const loadWithDataUrl = (detectedDpi = 300) => {
-        const dataReader = new FileReader();
-        dataReader.onload = (dEv) => {
-          loadImageFromSource(dEv.target.result, fileName, detectedDpi, false);
-        };
-        dataReader.onerror = () => {
-          const objUrl = URL.createObjectURL(file);
-          loadImageFromSource(objUrl, fileName, detectedDpi, false);
-        };
-        dataReader.readAsDataURL(file);
-      };
-
-      try {
-        const bufReader = new FileReader();
-        bufReader.onload = (ev) => {
-          const detectedDpi = extractImageDpi(ev.target.result, fileType);
-          loadWithDataUrl(detectedDpi);
-        };
-        bufReader.onerror = () => loadWithDataUrl(300);
-        bufReader.readAsArrayBuffer(file);
-      } catch (err) {
-        loadWithDataUrl(300);
-      }
-    }
-
     // Cegah browser membuka file di tab baru saat drag & drop di mana saja pada halaman
     window.addEventListener("dragover", (e) => {
       e.preventDefault();
