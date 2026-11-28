@@ -7,13 +7,37 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Caveat+Brush&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Patrick+Hand&display=swap" rel="stylesheet" />
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .font-mono-code {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .font-title-stamp {
+      font-family: 'Cabin Sketch', cursive;
+      letter-spacing: 0.01em;
+    }
+    .font-logo-byline {
+      font-family: 'Caveat Brush', cursive;
+    }
+    .font-logo-bullets {
+      font-family: 'Patrick Hand', cursive;
+    }
+    .logo-letter-fill {
+      position: relative;
+      display: inline-block;
+      color: var(--fill);
+    }
+    .logo-letter-fill::after {
+      content: attr(data-char);
+      position: absolute;
+      left: -2px;
+      top: -1.5px;
+      color: transparent;
+      -webkit-text-stroke: 1.8px #0f172a;
+      pointer-events: none;
     }
     .checkerboard {
       background-color: #ffffff;
@@ -40,6 +64,16 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Filter SVG untuk efek pinggiran kapur / stempel kasar (chalky texture) -->
+  <svg class="sr-only" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="chalky-edge" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
   <!-- Notifikasi Toast -->
   <div id="toast-box" class="fixed bottom-4 right-4 z-50 max-w-sm w-full pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
     <div class="pointer-events-auto rounded-xl border border-slate-700 bg-slate-900 text-white px-4 py-3 shadow-xl text-sm flex items-start gap-3">
@@ -55,18 +89,25 @@
   <!-- Container Utama -->
   <div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
     <!-- Header Ringkas -->
-    <header class="bg-white rounded-2xl border border-slate-200/90 px-4 sm:px-5 py-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shadow-xs shrink-0">
-          PW
+    <header class="bg-white rounded-2xl border border-slate-200/90 px-4 sm:px-6 py-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-start gap-x-5 gap-y-2 min-w-0">
+        <!-- Blok Judul PISAH WARNA + by Tommydomeh di bawahnya -->
+        <div class="inline-flex flex-col items-center shrink-0">
+          <h1 class="font-title-stamp text-5xl sm:text-6xl font-bold uppercase tracking-tight leading-none select-none" aria-label="PISAH WARNA">
+            <span class="text-rose-600">P</span><span class="text-orange-500">I</span><span class="text-amber-500">S</span><span class="text-emerald-600">A</span><span class="text-teal-600">H</span><span> </span><span class="text-sky-600">W</span><span class="text-indigo-600">A</span><span class="text-violet-600">R</span><span class="text-fuchsia-600">N</span><span class="text-pink-600">A</span>
+          </h1>
+          <span class="font-mono-code text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+            by Tommydomeh
+          </span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Pisah Warna</h1>
-            <span class="rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">v2</span>
-          </div>
-          <p class="text-xs text-slate-500">Pemisah warna otomatis tekstil • CIE Lab • Shading &amp; Raster • Ekspor .PSD berlapis</p>
-        </div>
+
+        <!-- Daftar 4 Poin Fitur di Pinggir Kanan Tulisan PISAH WARNA -->
+        <ul class="text-[11px] sm:text-xs text-slate-600 font-medium leading-snug space-y-0.5 pt-0.5">
+          <li>• Pemisah warna otomatis tekstil</li>
+          <li>• CIE Lab</li>
+          <li>• Shading &amp; Raster</li>
+          <li>• Ekspor .PSD berlapis</li>
+        </ul>
       </div>
 
       <div id="header-meta-badges" class="flex flex-wrap items-center gap-1.5 text-xs">
