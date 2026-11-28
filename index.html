@@ -529,9 +529,12 @@
             <div
               id="preview-transform-layer"
               class="hidden origin-center will-change-transform flex items-center justify-center pointer-events-none"
-              style="transform: translate(0px, 0px) scale(1);"
+              style="transform: translate3d(0px, 0px, 0px) scale(1);"
             >
-              <canvas id="canvas-preview" class="max-w-full max-h-[410px] h-auto rounded-lg shadow-sm pointer-events-none"></canvas>
+              <div class="relative inline-flex items-center justify-center rounded-lg shadow-sm overflow-hidden">
+                <div id="preview-bg-backdrop" class="hidden absolute inset-0 pointer-events-none" style="background-color: #111827;"></div>
+                <canvas id="canvas-preview" class="relative z-10 max-w-full max-h-[410px] h-auto pointer-events-none"></canvas>
+              </div>
             </div>
 
             <!-- Overlay Indikator Saat File Diseret di Atas Preview -->
@@ -761,6 +764,7 @@
       previewViewport: document.getElementById("preview-viewport"),
       previewEmptyState: document.getElementById("preview-empty-state"),
       previewTransformLayer: document.getElementById("preview-transform-layer"),
+      previewBgBackdrop: document.getElementById("preview-bg-backdrop"),
       previewDropOverlay: document.getElementById("preview-drop-overlay"),
       canvasPreview: document.getElementById("canvas-preview"),
 
@@ -929,6 +933,10 @@
         dom.btnToggleBgLayer.classList.toggle("text-slate-700", !bgOn);
         dom.wrapBgColorWheel.classList.toggle("hidden", !bgOn);
       }
+      if (dom.previewBgBackdrop) {
+        dom.previewBgBackdrop.style.backgroundColor = appState.bgLayerColor;
+        dom.previewBgBackdrop.classList.toggle("hidden", !appState.bgLayerEnabled);
+      }
     }
 
     function updateDetectedBgBadge(info) {
@@ -1072,46 +1080,9 @@
       return { bgRgb: [bgR, bgG, bgB], removedPixels: tail };
     }
 
-    async function refreshPreviewWithBgLayer() {
-      if (!appState.uploadedImage) return;
-      if (!appState.hasSeparated) {
-        await renderRawUploadedImageToPreview();
-        return;
-      }
-      if (!appState.lastCompositeImageData) return;
-
-      const W = appState.width;
-      const H = appState.height;
-      dom.canvasPreview.width = W;
-      dom.canvasPreview.height = H;
-      const prevCtx = dom.canvasPreview.getContext("2d");
-      prevCtx.clearRect(0, 0, W, H);
-
-      if (appState.bgLayerEnabled) {
-        prevCtx.fillStyle = appState.bgLayerColor;
-        prevCtx.fillRect(0, 0, W, H);
-        const tmp = document.createElement("canvas");
-        tmp.width = W;
-        tmp.height = H;
-        tmp.getContext("2d").putImageData(appState.lastCompositeImageData, 0, 0);
-        prevCtx.drawImage(tmp, 0, 0);
-      } else {
-        prevCtx.putImageData(appState.lastCompositeImageData, 0, 0);
-      }
-
-      const rawBase = (dom.inputFilePath.value || appState.fileName)
-        .split(/[\\/]/)
-        .pop()
-        .replace(/\.[^/.]+$/, "") || "hasil";
-      if (appState.previewBlobUrl) {
-        URL.revokeObjectURL(appState.previewBlobUrl);
-      }
-      const previewBlob = await canvasToBlobAsync(dom.canvasPreview);
-      appState.previewBlobUrl = URL.createObjectURL(previewBlob);
-      if (dom.btnDownloadPreview) {
-        dom.btnDownloadPreview.href = appState.previewBlobUrl;
-        dom.btnDownloadPreview.download = `${rawBase}_preview.png`;
-      }
+    function refreshPreviewWithBgLayer() {
+      syncQuickBgButtonsUI();
+      appState.previewBlobUrl = null;
     }
 
     async function renderRawUploadedImageToPreview() {
@@ -1135,38 +1106,32 @@
         updateDetectedBgBadge(null);
       }
 
-      if (appState.bgLayerEnabled) {
-        const fgCanvas = document.createElement("canvas");
-        fgCanvas.width = W;
-        fgCanvas.height = H;
-        fgCanvas.getContext("2d").drawImage(dom.canvasPreview, 0, 0);
-        prevCtx.clearRect(0, 0, W, H);
-        prevCtx.fillStyle = appState.bgLayerColor;
-        prevCtx.fillRect(0, 0, W, H);
-        prevCtx.drawImage(fgCanvas, 0, 0);
-      }
-
+      syncQuickBgButtonsUI();
       dom.previewEmptyState.classList.add("hidden");
       dom.previewTransformLayer.classList.remove("hidden");
       dom.previewFilename.textContent = appState.fileName || "gambar_asli.png";
-
-      const rawBase = (dom.inputFilePath.value || appState.fileName)
-        .split(/[\\/]/)
-        .pop()
-        .replace(/\.[^/.]+$/, "") || "preview";
-      if (appState.previewBlobUrl) {
-        URL.revokeObjectURL(appState.previewBlobUrl);
-      }
-      const previewBlob = await canvasToBlobAsync(dom.canvasPreview);
-      appState.previewBlobUrl = URL.createObjectURL(previewBlob);
-      dom.btnDownloadPreview.href = appState.previewBlobUrl;
-      dom.btnDownloadPreview.download = `${rawBase}_preview.png`;
+      appState.previewBlobUrl = null;
 
       dom.headerMetaBadges.innerHTML = `
         <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${W}×${H} px</span>
         <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${appState.dpi} DPI</span>
         <span class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-medium text-amber-700">Siap Diproses</span>
       `;
+    }
+
+    function buildCompositedPreviewCanvas() {
+      const W = appState.width;
+      const H = appState.height;
+      const out = document.createElement("canvas");
+      out.width = W;
+      out.height = H;
+      const ctx = out.getContext("2d");
+      if (appState.bgLayerEnabled) {
+        ctx.fillStyle = appState.bgLayerColor;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.drawImage(dom.canvasPreview, 0, 0);
+      return out;
     }
 
     /**
@@ -1987,27 +1952,9 @@
         }
         appState.lastCompositeImageData = prevImg;
         prevCtx.clearRect(0, 0, W, H);
-        if (appState.bgLayerEnabled) {
-          prevCtx.fillStyle = appState.bgLayerColor;
-          prevCtx.fillRect(0, 0, W, H);
-          const tmpFg = document.createElement("canvas");
-          tmpFg.width = W;
-          tmpFg.height = H;
-          tmpFg.getContext("2d").putImageData(prevImg, 0, 0);
-          prevCtx.drawImage(tmpFg, 0, 0);
-        } else {
-          prevCtx.putImageData(prevImg, 0, 0);
-        }
-
-        const rawBase = (dom.inputFilePath.value || appState.fileName)
-          .split(/[\\/]/)
-          .pop()
-          .replace(/\.[^/.]+$/, "") || "hasil";
-        if (appState.previewBlobUrl) URL.revokeObjectURL(appState.previewBlobUrl);
-        const previewBlob = await canvasToBlobAsync(dom.canvasPreview);
-        appState.previewBlobUrl = URL.createObjectURL(previewBlob);
-        dom.btnDownloadPreview.href = appState.previewBlobUrl;
-        dom.btnDownloadPreview.download = `${rawBase}_preview.png`;
+        prevCtx.putImageData(prevImg, 0, 0);
+        syncQuickBgButtonsUI();
+        appState.previewBlobUrl = null;
 
         // Buat tiap layer PNG transparan
         const digits = Math.max(2, String(k).length);
@@ -2392,8 +2339,8 @@
       resDv.setUint16(24, 1);
       resDv.setUint16(26, 1);
 
-      const prevCtx = dom.canvasPreview.getContext("2d");
-      const mergedRgba = prevCtx.getImageData(0, 0, width, height).data;
+      const mergedCanvas = buildCompositedPreviewCanvas();
+      const mergedRgba = mergedCanvas.getContext("2d").getImageData(0, 0, width, height).data;
       const compHeader = new Uint8Array(2);
       const compR = new Uint8Array(totalPixels);
       const compG = new Uint8Array(totalPixels);
@@ -2436,18 +2383,18 @@
           layerAndMaskSection.set(ch, cursor);
           cursor += ch.length;
         }
-      }
-
-      return new Blob(
-        [fileHeader, colorModeData, imgResSection, layerAndMaskSection, compHeader, compR, compG, compB],
-        { type: "application/octet-stream" }
-      );
+    // Zoom & Pan Preview (GPU-accelerated + requestAnimationFrame)
+    let previewTransformRaf = null;
+    function schedulePreviewTransform() {
+      if (previewTransformRaf !== null) return;
+      previewTransformRaf = requestAnimationFrame(() => {
+        previewTransformRaf = null;
+        dom.previewTransformLayer.style.transform = `translate3d(${appState.previewPanX}px, ${appState.previewPanY}px, 0px) scale(${appState.previewZoom})`;
+        dom.previewZoomLabel.textContent = `${Math.round(appState.previewZoom * 100)}%`;
+      });
     }
-
-    // Zoom & Pan Preview
     function applyPreviewTransform() {
-      dom.previewTransformLayer.style.transform = `translate(${appState.previewPanX}px, ${appState.previewPanY}px) scale(${appState.previewZoom})`;
-      dom.previewZoomLabel.textContent = `${Math.round(appState.previewZoom * 100)}%`;
+      schedulePreviewTransform();
     }
     function resetPreviewTransform() {
       appState.previewZoom = 1;
@@ -2487,7 +2434,7 @@
       appState.previewPanX = e.clientX - appState.panStartX;
       appState.previewPanY = e.clientY - appState.panStartY;
       applyPreviewTransform();
-    });
+    }, { passive: true });
     window.addEventListener("mouseup", () => {
       appState.isPanningPreview = false;
     });
@@ -2568,17 +2515,15 @@
 
     // Event Unduh & Salin
     dom.btnDownloadPreview.addEventListener("click", async (e) => {
+      e.preventDefault();
       if (!appState.uploadedImage) {
-        e.preventDefault();
         showToast("Belum ada gambar pada pratinjau.", "Info", "warn");
         return;
       }
-      if (!appState.previewBlobUrl) {
-        e.preventDefault();
-        const blob = await canvasToBlobAsync(dom.canvasPreview);
-        const rawBase = (dom.inputFilePath.value || appState.fileName).split(/[\\/]/).pop().replace(/\.[^/.]+$/, "") || "preview";
-        triggerBlobDownload(blob, `${rawBase}_preview.png`);
-      }
+      const composited = buildCompositedPreviewCanvas();
+      const blob = await canvasToBlobAsync(composited);
+      const rawBase = (dom.inputFilePath.value || appState.fileName).split(/[\\/]/).pop().replace(/\.[^/.]+$/, "") || "preview";
+      triggerBlobDownload(blob, `${rawBase}_preview.png`);
     });
 
     dom.btnDownloadActiveLayer.addEventListener("click", () => {
