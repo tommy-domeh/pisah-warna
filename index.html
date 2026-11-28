@@ -107,7 +107,7 @@
 
           <!-- Baris Simpan / Reset Sample Default -->
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span class="text-[11px] text-slate-500">Unggah gambar untuk memisahkan warna</span>
+            <span class="text-[11px] text-slate-500">Unggah gambar lalu klik Mulai Pisah Warna</span>
             <div class="flex items-center gap-1.5">
               <button
                 id="btn-save-default"
@@ -616,6 +616,7 @@
 
     const appState = {
       uploadedImage: null,
+      hasSeparated: false,
       fileName: "",
       detectedMode: "RGB",
       width: 0,
@@ -778,11 +779,11 @@
       const loadWithDataUrl = (detectedDpi = 300) => {
         const dataReader = new FileReader();
         dataReader.onload = (dEv) => {
-          loadImageFromSource(dEv.target.result, fileName, detectedDpi, true);
+          loadImageFromSource(dEv.target.result, fileName, detectedDpi, false);
         };
         dataReader.onerror = () => {
           const objUrl = URL.createObjectURL(file);
-          loadImageFromSource(objUrl, fileName, detectedDpi, true);
+          loadImageFromSource(objUrl, fileName, detectedDpi, false);
         };
         dataReader.readAsDataURL(file);
       };
@@ -947,7 +948,60 @@
       dom.btnSaveDefault.classList.toggle("hidden", !appState.uploadedImage);
     }
 
-    function loadImageFromSource(src, fileName, detectedDpi = 300, autoRun = true) {
+    function renderRawUploadedImageToPreview() {
+      if (!appState.uploadedImage) return;
+      const W = appState.width;
+      const H = appState.height;
+      dom.canvasPreview.width = W;
+      dom.canvasPreview.height = H;
+      const prevCtx = dom.canvasPreview.getContext("2d");
+      prevCtx.imageSmoothingEnabled = false;
+      prevCtx.clearRect(0, 0, W, H);
+      prevCtx.drawImage(appState.uploadedImage, 0, 0, W, H);
+
+      dom.previewFilename.textContent = appState.fileName || "gambar_asli.png";
+      dom.headerMetaBadges.innerHTML = `
+        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${W}×${H} px</span>
+        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${appState.dpi} DPI</span>
+        <span class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-medium text-amber-700">Siap Diproses</span>
+      `;
+    }
+
+    function resetSeparationResultsState() {
+      appState.hasSeparated = false;
+      if (appState.previewBlobUrl) {
+        URL.revokeObjectURL(appState.previewBlobUrl);
+        appState.previewBlobUrl = null;
+      }
+      if (appState.layers && appState.layers.length > 0) {
+        appState.layers.forEach((oldL) => {
+          if (oldL.blobUrl) URL.revokeObjectURL(oldL.blobUrl);
+        });
+      }
+      appState.layers = [];
+      appState.listText = "";
+      setProgress(0);
+      dom.layerCountLabel.textContent = "0";
+      dom.colorListContainer.innerHTML = `<span class="text-[11px] text-slate-400">Klik "Mulai Pisah Warna" untuk melihat palet</span>`;
+      dom.layersGrid.innerHTML = `
+        <div class="col-span-full py-6 text-center text-xs text-slate-400">
+          Atur jumlah warna &amp; mode layer, lalu klik <strong class="text-indigo-600">Mulai Pisah Warna</strong>.
+        </div>
+      `;
+      dom.inspectorSwatch.style.backgroundColor = "#ffffff";
+      dom.inspectorTitle.innerHTML = `Layer Warna (<span id="layer-count-label">0</span> PNG)`;
+      dom.inspectorDetail.textContent = "Belum diproses. Klik Mulai Pisah Warna untuk menghasilkan layer transparan.";
+      const inspCtx = dom.canvasInspector.getContext("2d");
+      inspCtx.clearRect(0, 0, dom.canvasInspector.width, dom.canvasInspector.height);
+      if (dom.btnDownloadPreview) {
+        dom.btnDownloadPreview.href = "#";
+      }
+      if (dom.btnDownloadActiveLayer) {
+        dom.btnDownloadActiveLayer.href = "#";
+      }
+    }
+
+    function loadImageFromSource(src, fileName, detectedDpi = 300, autoRun = false) {
       const img = new Image();
       img.onload = () => {
         appState.uploadedImage = img;
@@ -970,6 +1024,11 @@
 
         if (autoRun) {
           runColorSeparation();
+        } else {
+          resetSeparationResultsState();
+          renderRawUploadedImageToPreview();
+          appendLog(`Gambar dimuat: "${fileName}" (${appState.width}×${appState.height} px). Siap diproses.`);
+          showToast(`"${fileName}" dimuat. Silakan atur warna lalu klik Mulai Pisah Warna.`, "Gambar Siap");
         }
       };
       img.onerror = () => {
@@ -983,7 +1042,7 @@
         const savedData = localStorage.getItem(DEFAULT_SAMPLE_IMG_KEY);
         if (!savedData) return false;
         const savedName = localStorage.getItem(DEFAULT_SAMPLE_NAME_KEY) || "default_sample.png";
-        loadImageFromSource(savedData, savedName, 300, true);
+        loadImageFromSource(savedData, savedName, 300, false);
         return true;
       } catch (e) {
         return false;
@@ -1014,19 +1073,19 @@
       showToast("Contoh default dihapus.", "Info");
     });
 
-    // Slider & kontrol pengaturan
+    // Slider & kontrol pengaturan (otomatis memperbarui hasil jika sudah pernah diproses)
     dom.inputK.addEventListener("input", () => {
       dom.valKBadge.textContent = dom.inputK.value;
     });
     dom.inputK.addEventListener("change", () => {
-      if (appState.uploadedImage) runColorSeparation();
+      if (appState.uploadedImage && appState.hasSeparated) runColorSeparation();
     });
 
     dom.inputBoost.addEventListener("input", () => {
       dom.valBoostBadge.textContent = dom.inputBoost.value;
     });
     dom.inputBoost.addEventListener("change", () => {
-      if (appState.uploadedImage) runColorSeparation();
+      if (appState.uploadedImage && appState.hasSeparated) runColorSeparation();
     });
 
     function updateRasterOptionUI() {
@@ -1042,13 +1101,13 @@
 
     dom.selectSepMode.addEventListener("change", () => {
       updateRasterOptionUI();
-      if (appState.uploadedImage) runColorSeparation();
+      if (appState.uploadedImage && appState.hasSeparated) runColorSeparation();
     });
 
     [dom.inputRasterLpi, dom.inputRasterAngle, dom.selectRasterShape, dom.inputRasterDpi].forEach((el) => {
       el.addEventListener("change", () => {
         updateRasterOptionUI();
-        if (appState.uploadedImage && dom.selectSepMode.value === "raster") {
+        if (appState.uploadedImage && appState.hasSeparated && dom.selectSepMode.value === "raster") {
           runColorSeparation();
         }
       });
@@ -1057,7 +1116,7 @@
     dom.inputSolidThreshold.addEventListener("input", updateRasterOptionUI);
     dom.inputSolidThreshold.addEventListener("change", () => {
       updateRasterOptionUI();
-      if (appState.uploadedImage && dom.selectSepMode.value === "raster") {
+      if (appState.uploadedImage && appState.hasSeparated && dom.selectSepMode.value === "raster") {
         runColorSeparation();
       }
     });
@@ -1564,6 +1623,7 @@
           .split(/[\\/]/)
           .pop()
           .replace(/\.[^/.]+$/, "") || "hasil";
+        dom.previewFilename.textContent = `${rawBase}_preview.png`;
         if (appState.previewBlobUrl) {
           URL.revokeObjectURL(appState.previewBlobUrl);
         }
@@ -1628,6 +1688,7 @@
         }
 
         appState.layers = layers;
+        appState.hasSeparated = true;
         appState.listText =
           layers.map((l, i) => `${String(i + 1).padStart(digits, "0")}  #${l.hex}`).join("\n") + "\n";
 
