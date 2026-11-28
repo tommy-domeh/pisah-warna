@@ -176,6 +176,44 @@
             </select>
           </div>
 
+          <!-- Opsi Hapus Background Otomatis (Flood-Fill Tepi Gambar) -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <input
+                  id="chk-remove-bg"
+                  type="checkbox"
+                  class="w-4 h-4 rounded border-slate-300 accent-indigo-600 cursor-pointer shrink-0"
+                />
+                <label for="chk-remove-bg" class="text-xs font-semibold text-slate-800 cursor-pointer select-none truncate">
+                  Hapus Background Otomatis
+                </label>
+              </div>
+              <span id="bg-detected-badge" class="hidden inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-mono-code text-slate-600 shrink-0">
+                <span id="bg-detected-swatch" class="w-2.5 h-2.5 rounded-xs border border-slate-300 inline-block"></span>
+                <span id="bg-detected-hex">#000000</span>
+              </span>
+            </div>
+
+            <div id="remove-bg-controls" class="hidden space-y-1.5 pt-1 border-t border-slate-200/80">
+              <div class="flex items-center justify-between">
+                <label for="input-bg-tolerance" class="text-[11px] font-medium text-slate-600">Toleransi warna tepi</label>
+                <span id="val-bg-tolerance" class="font-mono-code text-[11px] font-bold text-indigo-700">24</span>
+              </div>
+              <input
+                id="input-bg-tolerance"
+                type="range"
+                min="2"
+                max="90"
+                value="24"
+                class="w-full accent-indigo-600 cursor-pointer"
+              />
+              <p class="text-[10px] text-slate-500 leading-snug">
+                Menghapus warna latar belakang yang menyentuh pinggiran gambar tanpa memotong warna yang sama di bagian dalam desain.
+              </p>
+            </div>
+          </div>
+
           <!-- Panel Opsi Raster Halftone (Muncul saat mode = raster) -->
           <div id="raster-options-panel" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2.5">
             <div class="flex items-center justify-between">
@@ -667,6 +705,14 @@
       valBoostBadge: document.getElementById("val-boost-badge"),
       selectCmyk: document.getElementById("select-cmyk"),
       selectSepMode: document.getElementById("select-sep-mode"),
+
+      chkRemoveBg: document.getElementById("chk-remove-bg"),
+      removeBgControls: document.getElementById("remove-bg-controls"),
+      inputBgTolerance: document.getElementById("input-bg-tolerance"),
+      valBgTolerance: document.getElementById("val-bg-tolerance"),
+      bgDetectedBadge: document.getElementById("bg-detected-badge"),
+      bgDetectedSwatch: document.getElementById("bg-detected-swatch"),
+      bgDetectedHex: document.getElementById("bg-detected-hex"),
 
       rasterOptionsPanel: document.getElementById("raster-options-panel"),
       rasterCellInfo: document.getElementById("raster-cell-info"),
@@ -1176,10 +1222,20 @@
       const H = appState.height;
       dom.canvasPreview.width = W;
       dom.canvasPreview.height = H;
-      const prevCtx = dom.canvasPreview.getContext("2d");
+      const prevCtx = dom.canvasPreview.getContext("2d", { willReadFrequently: true });
       prevCtx.imageSmoothingEnabled = false;
       prevCtx.clearRect(0, 0, W, H);
       prevCtx.drawImage(appState.uploadedImage, 0, 0, W, H);
+
+      if (dom.chkRemoveBg && dom.chkRemoveBg.checked) {
+        const imgData = prevCtx.getImageData(0, 0, W, H);
+        const tol = parseInt(dom.inputBgTolerance.value, 10) || 24;
+        const info = removeEdgeBackgroundFloodFill(imgData.data, W, H, tol);
+        prevCtx.putImageData(imgData, 0, 0);
+        updateDetectedBgBadge(info);
+      } else {
+        updateDetectedBgBadge(null);
+      }
 
       dom.previewFilename.textContent = appState.fileName || "gambar_asli.png";
       dom.headerMetaBadges.innerHTML = `
@@ -1187,6 +1243,240 @@
         <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${appState.dpi} DPI</span>
         <span class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-medium text-amber-700">Siap Diproses</span>
       `;
+    }
+
+    function updateDetectedBgBadge(info) {
+      if (!dom.bgDetectedBadge) return;
+      if (!info || !info.detectedRgb) {
+        dom.bgDetectedBadge.classList.add("hidden");
+        return;
+      }
+      const hex = "#" + rgbToHex(info.detectedRgb);
+      dom.bgDetectedSwatch.style.backgroundColor = hex;
+      dom.bgDetectedHex.textContent = hex;
+      dom.bgDetectedBadge.classList.remove("hidden");
+    }
+
+    /**
+     * Menghapus background otomatis menggunakan BFS Flood-Fill dari seluruh piksel
+     * tepi gambar berdasarkan warna dominan di pinggiran + pelembutan tepi (anti-alias).
+     */
+    function removeEdgeBackgroundFloodFill(rgbaData, width, height, tolerance) {
+      const totalPixels = width * height;
+      if (totalPixels === 0) return { removedPixels: 0, detectedRgb: null };
+
+      // 1. Sampel piksel sepanjang 4 sisi tepi gambar untuk mendeteksi warna latar dominan
+      const borderSamples = [];
+      let transparentBorderCount = 0;
+      const stepX = Math.max(1, Math.floor(width / 250));
+      const stepY = Math.max(1, Math.floor(height / 250));
+
+      const pushSample = (x, y) => {
+        const i = (y * width + x) * 4;
+        if (rgbaData[i + 3] < 32) {
+          transparentBorderCount++;
+          return;
+        }
+        borderSamples.push([rgbaData[i], rgbaData[i + 1], rgbaData[i + 2]]);
+      };
+
+      for (let x = 0; x < width; x += stepX) {
+        pushSample(x, 0);
+        if (height > 1) pushSample(x, height - 1);
+      }
+      for (let y = 1; y < height - 1; y += stepY) {
+        pushSample(0, y);
+        if (width > 1) pushSample(width - 1, y);
+      }
+
+      if (borderSamples.length === 0) {
+        return { removedPixels: 0, detectedRgb: null };
+      }
+
+      // Cari warna tepi paling dominan dengan pengelompokan kasar (quantized 16-level)
+      const buckets = new Map();
+      let bestKey = "";
+      let bestCount = 0;
+      for (let s = 0; s < borderSamples.length; s++) {
+        const [r, g, b] = borderSamples[s];
+        const key = `${r >> 4},${g >> 4},${b >> 4}`;
+        let entry = buckets.get(key);
+        if (!entry) {
+          entry = { count: 0, sumR: 0, sumG: 0, sumB: 0 };
+          buckets.set(key, entry);
+        }
+        entry.count++;
+        entry.sumR += r;
+        entry.sumG += g;
+        entry.sumB += b;
+        if (entry.count > bestCount) {
+          bestCount = entry.count;
+          bestKey = key;
+        }
+      }
+
+      const topBucket = buckets.get(bestKey);
+      const bgR = Math.round(topBucket.sumR / topBucket.count);
+      const bgG = Math.round(topBucket.sumG / topBucket.count);
+      const bgB = Math.round(topBucket.sumB / topBucket.count);
+
+      // Konversi skala toleransi (2..90) ke jarak Euclidean RGB yang intuitif
+      const hardDist = tolerance * 2.35;
+      const softDist = hardDist + 18;
+      const hardDistSq = hardDist * hardDist;
+      const softDistSq = softDist * softDist;
+
+      // 2. BFS Flood-Fill dari seluruh piksel pinggiran yang cocok dengan warna background
+      const visited = new Uint8Array(totalPixels);
+      const bgState = new Uint8Array(totalPixels); // 0 = objek, 1 = hapus penuh, 2 = tepi halus
+      const queue = new Int32Array(totalPixels);
+      let head = 0;
+      let tail = 0;
+
+      const trySeed = (x, y) => {
+        const p = y * width + x;
+        if (visited[p]) return;
+        const i = p * 4;
+        const a = rgbaData[i + 3];
+        if (a < 32) {
+          visited[p] = 1;
+          bgState[p] = 1;
+          queue[tail++] = p;
+          return;
+        }
+        const dr = rgbaData[i] - bgR;
+        const dg = rgbaData[i + 1] - bgG;
+        const db = rgbaData[i + 2] - bgB;
+        const dSq = dr * dr + dg * dg + db * db;
+        if (dSq <= hardDistSq) {
+          visited[p] = 1;
+          bgState[p] = 1;
+          queue[tail++] = p;
+        }
+      };
+
+      for (let x = 0; x < width; x++) {
+        trySeed(x, 0);
+        if (height > 1) trySeed(x, height - 1);
+      }
+      for (let y = 1; y < height - 1; y++) {
+        trySeed(0, y);
+        if (width > 1) trySeed(width - 1, y);
+      }
+
+      while (head < tail) {
+        const curr = queue[head++];
+        const cx = curr % width;
+        const cy = (curr - cx) / width;
+
+        // Cek 4 tetangga (kiri, kanan, atas, bawah)
+        if (cx > 0) {
+          const np = curr - 1;
+          if (!visited[np]) {
+            visited[np] = 1;
+            const ni = np * 4;
+            if (rgbaData[ni + 3] < 32) {
+              bgState[np] = 1;
+              queue[tail++] = np;
+            } else {
+              const dr = rgbaData[ni] - bgR;
+              const dg = rgbaData[ni + 1] - bgG;
+              const db = rgbaData[ni + 2] - bgB;
+              const dSq = dr * dr + dg * dg + db * db;
+              if (dSq <= hardDistSq) {
+                bgState[np] = 1;
+                queue[tail++] = np;
+              } else if (dSq <= softDistSq) {
+                bgState[np] = 2;
+              }
+            }
+          }
+        }
+        if (cx + 1 < width) {
+          const np = curr + 1;
+          if (!visited[np]) {
+            visited[np] = 1;
+            const ni = np * 4;
+            if (rgbaData[ni + 3] < 32) {
+              bgState[np] = 1;
+              queue[tail++] = np;
+            } else {
+              const dr = rgbaData[ni] - bgR;
+              const dg = rgbaData[ni + 1] - bgG;
+              const db = rgbaData[ni + 2] - bgB;
+              const dSq = dr * dr + dg * dg + db * db;
+              if (dSq <= hardDistSq) {
+                bgState[np] = 1;
+                queue[tail++] = np;
+              } else if (dSq <= softDistSq) {
+                bgState[np] = 2;
+              }
+            }
+          }
+        }
+        if (cy > 0) {
+          const np = curr - width;
+          if (!visited[np]) {
+            visited[np] = 1;
+            const ni = np * 4;
+            if (rgbaData[ni + 3] < 32) {
+              bgState[np] = 1;
+              queue[tail++] = np;
+            } else {
+              const dr = rgbaData[ni] - bgR;
+              const dg = rgbaData[ni + 1] - bgG;
+              const db = rgbaData[ni + 2] - bgB;
+              const dSq = dr * dr + dg * dg + db * db;
+              if (dSq <= hardDistSq) {
+                bgState[np] = 1;
+                queue[tail++] = np;
+              } else if (dSq <= softDistSq) {
+                bgState[np] = 2;
+              }
+            }
+          }
+        }
+        if (cy + 1 < height) {
+          const np = curr + width;
+          if (!visited[np]) {
+            visited[np] = 1;
+            const ni = np * 4;
+            if (rgbaData[ni + 3] < 32) {
+              bgState[np] = 1;
+              queue[tail++] = np;
+            } else {
+              const dr = rgbaData[ni] - bgR;
+              const dg = rgbaData[ni + 1] - bgG;
+              const db = rgbaData[ni + 2] - bgB;
+              const dSq = dr * dr + dg * dg + db * db;
+              if (dSq <= hardDistSq) {
+                bgState[np] = 1;
+                queue[tail++] = np;
+              } else if (dSq <= softDistSq) {
+                bgState[np] = 2;
+              }
+            }
+          }
+        }
+      }
+
+      // 3. Terapkan transparansi pada area background + gradasi halus di perbatasan
+      let removedPixels = 0;
+      const distRange = Math.max(1, softDist - hardDist);
+      for (let p = 0; p < totalPixels; p++) {
+        const state = bgState[p];
+        if (state === 1) {
+          rgbaData[p * 4 + 3] = 0;
+          removedPixels++;
+        } else if (state === 2) {
+          const i = p * 4;
+          const d = Math.hypot(rgbaData[i] - bgR, rgbaData[i + 1] - bgG, rgbaData[i + 2] - bgB);
+          const ratio = Math.max(0, Math.min(1, (d - hardDist) / distRange));
+          rgbaData[i + 3] = Math.round(rgbaData[i + 3] * ratio);
+        }
+      }
+
+      return { removedPixels, detectedRgb: [bgR, bgG, bgB] };
     }
 
     function resetSeparationResultsState() {
@@ -1308,6 +1598,34 @@
     });
     dom.inputBoost.addEventListener("change", () => {
       if (appState.uploadedImage && appState.hasSeparated) runColorSeparation();
+    });
+
+    // Event listener Hapus Background Otomatis
+    dom.chkRemoveBg.addEventListener("change", () => {
+      dom.removeBgControls.classList.toggle("hidden", !dom.chkRemoveBg.checked);
+      if (!appState.uploadedImage) return;
+      if (appState.hasSeparated) {
+        runColorSeparation();
+      } else {
+        renderRawUploadedImageToPreview();
+      }
+    });
+
+    dom.inputBgTolerance.addEventListener("input", () => {
+      dom.valBgTolerance.textContent = dom.inputBgTolerance.value;
+      if (appState.uploadedImage && !appState.hasSeparated && dom.chkRemoveBg.checked) {
+        renderRawUploadedImageToPreview();
+      }
+    });
+
+    dom.inputBgTolerance.addEventListener("change", () => {
+      dom.valBgTolerance.textContent = dom.inputBgTolerance.value;
+      if (!appState.uploadedImage || !dom.chkRemoveBg.checked) return;
+      if (appState.hasSeparated) {
+        runColorSeparation();
+      } else {
+        renderRawUploadedImageToPreview();
+      }
     });
 
     function updateRasterOptionUI() {
@@ -1676,11 +1994,24 @@
         workCtx.clearRect(0, 0, W, H);
         workCtx.drawImage(img, 0, 0, W, H);
 
+        const imgData = workCtx.getImageData(0, 0, W, H);
+        const rgba = imgData.data;
+
+        if (dom.chkRemoveBg && dom.chkRemoveBg.checked) {
+          const tol = parseInt(dom.inputBgTolerance.value, 10) || 24;
+          const bgInfo = removeEdgeBackgroundFloodFill(rgba, W, H, tol);
+          updateDetectedBgBadge(bgInfo);
+          const pctRemoved = ((bgInfo.removedPixels / Math.max(1, totalPixels)) * 100).toFixed(1);
+          const hexBg = bgInfo.detectedRgb ? `#${rgbToHex(bgInfo.detectedRgb)}` : "-";
+          appendLog(`Hapus background tepi (${hexBg}, toleransi ${tol}): ${pctRemoved}% area dibersihkan.`);
+        } else {
+          updateDetectedBgBadge(null);
+        }
+
         appendLog(`Memproses "${appState.fileName}" (${W} × ${H} px, ${appState.dpi} DPI)...`);
         setProgress(0.15);
         await yieldFrame();
 
-        const rgba = workCtx.getImageData(0, 0, W, H).data;
         appendLog(`Menghitung ${k} warna CIE Lab (boost=${boost})...`);
         const { centers, colors } = computeLabPalette(rgba, W, H, k, boost);
         const weightedCenters = centers.map((c) => [c[0] * LAB_W[0], c[1] * LAB_W[1], c[2] * LAB_W[2]]);
