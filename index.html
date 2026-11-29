@@ -3,28 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PISAH WARNA — Pemisah Warna Otomatis Tekstil</title>
+  <title>PECAHWARNA — Pemisah Warna Otomatis Tekstil</title>
   <meta name="description" content="Pemisah warna otomatis tekstil berbasis CIE Lab, Shading & Raster Halftone, hapus background otomatis, dan ekspor file .PSD berlapis langsung dari browser." />
   <meta name="author" content="Tommydomeh" />
   <meta name="theme-color" content="#4f46e5" />
 
   <!-- OpenGraph / WhatsApp / Facebook Preview -->
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="PISAH WARNA by Tommydomeh" />
-  <meta property="og:title" content="PISAH WARNA — Pemisah Warna Otomatis Tekstil" />
-  <meta property="og:description" content="Pemisah warna otomatis tekstil • CIE Lab • Shading & Raster • Ekspor .PSD berlapis langsung di browser." />
+  <meta property="og:site_name" content="PECAHWARNA by Tommydomeh" />
+  <meta property="og:title" content="PECAHWARNA — Pemisah Warna Otomatis Tekstil" />
+  <meta property="og:description" content="Pemisah warna otomatis tekstil • CIE Lab • Raster • .PSD berlapis langsung di browser." />
   <meta property="og:image" content="og-cover.png" />
 
   <!-- Twitter / X Card Preview -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PISAH WARNA — Pemisah Warna Otomatis Tekstil" />
-  <meta name="twitter:description" content="Pemisah warna otomatis tekstil • CIE Lab • Shading & Raster • Ekspor .PSD berlapis langsung di browser." />
+  <meta name="twitter:title" content="PECAHWARNA — Pemisah Warna Otomatis Tekstil" />
+  <meta name="twitter:description" content="Pemisah warna otomatis tekstil • CIE Lab • Raster • .PSD berlapis langsung di browser." />
   <meta name="twitter:image" content="og-cover.png" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet" />
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -32,8 +32,8 @@
     .font-mono-code {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    .font-cabin-sketch {
-      font-family: 'Cabin Sketch', cursive, sans-serif;
+    .font-brand-display {
+      font-family: 'Orbitron', 'Inter', sans-serif;
     }
     /* Pola papan catur transparansi untuk pratinjau */
     .checkerboard {
@@ -70,6 +70,38 @@
         <p id="toast-msg" class="text-xs sm:text-sm text-white mt-0.5"></p>
       </div>
       <button type="button" id="toast-close" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded cursor-pointer" aria-label="Tutup">✕</button>
+    </div>
+  </div>
+
+  <!-- Pop-up Modal Navigasi Header (Other App / About Us / Contact Us) -->
+  <div id="nav-info-modal" class="fixed inset-0 z-[998] hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="nav-info-title">
+    <div class="relative w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+      <button
+        id="btn-close-nav-x"
+        type="button"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold cursor-pointer"
+        aria-label="Tutup modal informasi"
+      >
+        ✕
+      </button>
+      <div class="space-y-1">
+        <span id="nav-info-badge" class="inline-block rounded-full bg-indigo-50 border border-indigo-200 px-3 py-0.5 text-[11px] font-bold tracking-wider text-indigo-700 uppercase">
+          Info
+        </span>
+        <h3 id="nav-info-title" class="text-lg font-bold text-slate-900">
+          PECAHWARNA
+        </h3>
+      </div>
+      <div id="nav-info-body" class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2.5"></div>
+      <div class="pt-1">
+        <button
+          id="btn-close-nav"
+          type="button"
+          class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 text-xs sm:text-sm transition cursor-pointer"
+        >
+          Tutup
+        </button>
+      </div>
     </div>
   </div>
 
@@ -146,36 +178,51 @@
 
   <!-- Wrapper Utama -->
   <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 flex-1">
-    <!-- Header Utama -->
-    <header class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-        <!-- Judul Besar CAPSLOCK Cabin Sketch + by Tommydomeh di bawahnya -->
-        <div class="inline-flex flex-col items-center sm:items-start">
-          <h1 class="font-cabin-sketch text-5xl sm:text-6xl font-bold tracking-wide leading-none select-none uppercase">
-            <span class="text-lime-500">P</span><span class="text-emerald-500">I</span><span class="text-blue-700">S</span><span class="text-indigo-600">A</span><span class="text-orange-500">H</span>
-            <span class="mx-1"></span>
-            <span class="text-amber-500">W</span><span class="text-pink-600">A</span><span class="text-rose-500">R</span><span class="text-sky-500">N</span><span class="text-cyan-500">A</span>
-          </h1>
-          <span class="font-mono-code text-xs sm:text-sm font-semibold text-slate-600 mt-1 self-center">
-            by Tommydomeh
-          </span>
+    <!-- Header Utama PECAHWARNA -->
+    <header class="bg-rose-50/40 rounded-2xl border border-rose-200/70 px-4 sm:px-6 py-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5 sm:gap-4">
+        <!-- Ikon CMYK Overlapping Circles -->
+        <div class="shrink-0 w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center" aria-hidden="true">
+          <svg viewBox="0 0 64 64" class="w-full h-full overflow-visible">
+            <circle cx="32" cy="22" r="14" fill="#06B6D4" style="mix-blend-mode: multiply;" />
+            <circle cx="23" cy="38" r="14" fill="#EC4899" style="mix-blend-mode: multiply;" />
+            <circle cx="41" cy="38" r="14" fill="#FACC15" style="mix-blend-mode: multiply;" />
+          </svg>
         </div>
 
-        <!-- 4 Poin Fitur di Samping Kanan Tulisan PISAH WARNA -->
-        <ul class="text-xs sm:text-[13px] font-medium text-slate-600 space-y-0.5 sm:border-l sm:border-slate-200 sm:pl-5 leading-snug">
-          <li>• Pemisah warna otomatis tekstil</li>
-          <li>• CIE Lab</li>
-          <li>• Shading &amp; Raster</li>
-          <li>• Ekspor .PSD berlapis</li>
-        </ul>
+        <div class="min-w-0">
+          <h1 class="font-brand-display text-2xl sm:text-3xl font-extrabold tracking-wider text-slate-950 uppercase leading-none">
+            PECAHWARNA
+          </h1>
+          <p class="text-xs sm:text-[13px] font-medium text-slate-600 mt-1.5">
+            Pemisah Warna Otomatis Tekstil • CIE Lab • Raster • .PSD
+          </p>
+        </div>
       </div>
 
-      <!-- Badge Status Metadata Gambar -->
-      <div id="header-meta-badges" class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-medium text-emerald-700">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          100% Resolusi Asli
-        </span>
+      <!-- Navigasi Pill Kanan + Status Resolusi -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button
+          id="nav-btn-other"
+          type="button"
+          class="rounded-full border border-slate-400 bg-white hover:bg-slate-100 px-4 py-1.5 text-xs sm:text-[13px] font-medium text-slate-800 transition cursor-pointer"
+        >
+          other app
+        </button>
+        <button
+          id="nav-btn-about"
+          type="button"
+          class="rounded-full border border-amber-500 bg-amber-300 hover:bg-amber-400 px-4 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-900 shadow-2xs transition cursor-pointer"
+        >
+          about us
+        </button>
+        <button
+          id="nav-btn-contact"
+          type="button"
+          class="rounded-full border border-slate-400 bg-white hover:bg-slate-100 px-4 py-1.5 text-xs sm:text-[13px] font-medium text-slate-800 transition cursor-pointer"
+        >
+          contact us
+        </button>
       </div>
     </header>
 
@@ -440,7 +487,12 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div id="result-meta-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+              <div id="result-meta-badges" class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  100% Resolusi Asli
+                </span>
+              </div>
               <button
                 id="btn-download-psd"
                 type="button"
@@ -517,7 +569,7 @@
                     <span id="bg-layer-hex-label" class="font-mono-code text-[10px] font-semibold text-slate-600">#111827</span>
                   </button>
 
-                  <!-- Popover Color Picker Ringan (Tanpa Dialog OS Berat) -->
+                  <!-- Popover Color Picker Ringan -->
                   <div
                     id="custom-color-popover"
                     class="hidden absolute right-0 top-8 z-50 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl space-y-2.5"
@@ -527,7 +579,6 @@
                       <button id="btn-close-color-popover" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
                     </div>
 
-                    <!-- Kotak Saturasi/Kecerahan + Slider Hue Ringan -->
                     <div
                       id="cp-sv-box"
                       class="relative h-28 w-full rounded-lg border border-slate-300 cursor-crosshair overflow-hidden select-none"
@@ -550,13 +601,11 @@
                       style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
                     />
 
-                    <!-- Preset Warna Kaos Sablon Populer -->
                     <div>
                       <div class="text-[10px] font-medium text-slate-500 mb-1">Warna kaos populer:</div>
                       <div id="cp-preset-swatches" class="grid grid-cols-7 gap-1"></div>
                     </div>
 
-                    <!-- Input HEX Manual -->
                     <div class="flex items-center gap-1.5 pt-1 border-t border-slate-100">
                       <span class="text-[11px] font-mono-code text-slate-500">HEX</span>
                       <input
@@ -581,7 +630,7 @@
             </div>
           </div>
 
-          <!-- Kotak Viewport Preview (Mendukung Drag & Drop, Klik Upload, Zoom & Pan) -->
+          <!-- Kotak Viewport Preview -->
           <div
             id="preview-viewport"
             class="relative rounded-xl border border-slate-200 checkerboard h-[380px] sm:h-[440px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center justify-center"
@@ -613,7 +662,7 @@
               </div>
             </div>
 
-            <!-- Overlay Indikator Saat File Diseret di Atas Preview -->
+            <!-- Overlay Indikator Saat File Diseret -->
             <div
               id="preview-drop-overlay"
               class="hidden pointer-events-none absolute inset-2 z-20 rounded-xl border-2 border-dashed border-indigo-500 bg-indigo-600/15 backdrop-blur-xs flex flex-col items-center justify-center text-center p-4"
@@ -786,13 +835,22 @@
       toastMsg: document.getElementById("toast-msg"),
       toastClose: document.getElementById("toast-close"),
 
+      navInfoModal: document.getElementById("nav-info-modal"),
+      navInfoBadge: document.getElementById("nav-info-badge"),
+      navInfoTitle: document.getElementById("nav-info-title"),
+      navInfoBody: document.getElementById("nav-info-body"),
+      navBtnOther: document.getElementById("nav-btn-other"),
+      navBtnAbout: document.getElementById("nav-btn-about"),
+      navBtnContact: document.getElementById("nav-btn-contact"),
+      btnCloseNav: document.getElementById("btn-close-nav"),
+      btnCloseNavX: document.getElementById("btn-close-nav-x"),
+
       donateModal: document.getElementById("donate-modal"),
       donateCard: document.getElementById("donate-card"),
       btnOpenDonate: document.getElementById("btn-open-donate"),
       btnCloseDonate: document.getElementById("btn-close-donate"),
       btnCloseDonateX: document.getElementById("btn-close-donate-x"),
 
-      headerMetaBadges: document.getElementById("header-meta-badges"),
       inputFilePath: document.getElementById("input-file-path"),
       filePicker: document.getElementById("file-picker"),
       btnPickFile: document.getElementById("btn-pick-file"),
@@ -897,7 +955,90 @@
       dom.toastBox.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
     });
 
-    // Kontrol Modal Donate QRIS (Ramah Mobile & Desktop)
+    // Kontrol Modal Navigasi Header (other app / about us / contact us)
+    function openNavInfoModal(section) {
+      if (section === "other") {
+        dom.navInfoBadge.textContent = "Other App";
+        dom.navInfoTitle.textContent = "Aplikasi Lainnya by Tommydomeh";
+        dom.navInfoBody.innerHTML = `
+          <p>Jelajahi aplikasi lainnya yang dikembangkan oleh Tommydomeh:</p>
+          <a
+            href="https://juarakelas.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 p-3.5 transition group"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-indigo-900 group-hover:text-indigo-700">JuaraKelas</div>
+              <span class="text-[11px] font-semibold text-indigo-600">Buka Aplikasi ↗</span>
+            </div>
+            <div class="text-xs font-mono-code text-slate-600 mt-1 break-all">https://juarakelas.vercel.app/</div>
+          </a>
+        `;
+      } else if (section === "about") {
+        dom.navInfoBadge.textContent = "About Us";
+        dom.navInfoTitle.textContent = "Tentang PECAHWARNA";
+        dom.navInfoBody.innerHTML = `
+          <p><strong>PECAHWARNA</strong> adalah aplikasi pemisah warna otomatis tekstil berbasis browser yang dirancang untuk desainer sablon manual maupun DTF/DTG.</p>
+          <p>Seluruh pemrosesan piksel <strong>CIE Lab</strong>, simulasi titik raster halftone, penghapusan background tepi, hingga penyusunan berkas <strong>Adobe Photoshop (.PSD)</strong> berjalan 100% lokal pada perangkat Anda pada resolusi asli.</p>
+        `;
+      } else {
+        dom.navInfoBadge.textContent = "Contact Us";
+        dom.navInfoTitle.textContent = "Hubungi Pengembang";
+        dom.navInfoBody.innerHTML = `
+          <p>Punya masukan fitur, laporan kendala, atau kebutuhan kerja sama? Silakan hubungi melalui kontak berikut:</p>
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1">
+            <a
+              href="mailto:tommydomeh@gmail.com"
+              class="inline-flex items-center gap-2.5 text-slate-900 hover:text-indigo-600 transition group"
+            >
+              <span class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </span>
+              <span class="text-sm font-medium">tommydomeh@gmail.com</span>
+            </a>
+            <a
+              href="https://www.instagram.com/tommydomeh/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2.5 text-slate-900 hover:text-pink-600 transition group"
+            >
+              <span class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+              </span>
+              <span class="text-sm font-medium">@tommydomeh</span>
+            </a>
+          </div>
+        `;
+      }
+      dom.navInfoModal.classList.remove("hidden");
+      dom.navInfoModal.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeNavInfoModal() {
+      dom.navInfoModal.classList.add("hidden");
+      dom.navInfoModal.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    dom.navBtnOther.addEventListener("click", () => openNavInfoModal("other"));
+    dom.navBtnAbout.addEventListener("click", () => openNavInfoModal("about"));
+    dom.navBtnContact.addEventListener("click", () => openNavInfoModal("contact"));
+    dom.btnCloseNav.addEventListener("click", closeNavInfoModal);
+    dom.btnCloseNavX.addEventListener("click", closeNavInfoModal);
+    dom.navInfoModal.addEventListener("click", (e) => {
+      if (e.target === dom.navInfoModal) closeNavInfoModal();
+    });
+
+    // Kontrol Modal Donate QRIS
     function openDonateModal() {
       dom.donateModal.classList.remove("hidden");
       dom.donateModal.classList.add("flex");
@@ -918,8 +1059,9 @@
       if (e.target === dom.donateModal) closeDonateModal();
     });
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !dom.donateModal.classList.contains("hidden")) {
-        closeDonateModal();
+      if (e.key === "Escape") {
+        if (!dom.donateModal.classList.contains("hidden")) closeDonateModal();
+        if (!dom.navInfoModal.classList.contains("hidden")) closeNavInfoModal();
       }
     });
 
@@ -1072,7 +1214,6 @@
 
       if (borderSamples.length === 0) return null;
 
-      // Cari warna tepi paling dominan dengan quantization kasar (bin 16)
       const bins = new Map();
       let bestKey = "";
       let bestCount = 0;
@@ -1208,10 +1349,10 @@
       dom.previewFilename.textContent = appState.fileName || "gambar_asli.png";
       appState.previewBlobUrl = null;
 
-      dom.headerMetaBadges.innerHTML = `
-        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${W}×${H} px</span>
-        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${appState.dpi} DPI</span>
-        <span class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-medium text-amber-700">Siap Diproses</span>
+      dom.resultMetaBadges.innerHTML = `
+        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-slate-700">${W}×${H} px</span>
+        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-slate-700">${appState.dpi} DPI</span>
+        <span class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700">100% Resolusi Asli</span>
       `;
     }
 
@@ -1247,7 +1388,7 @@
       const height = dv.getUint32(14);
       const width = dv.getUint32(18);
       const depth = dv.getUint16(22);
-      const colorMode = dv.getUint16(24); // 1=Grayscale, 3=RGB, 4=CMYK
+      const colorMode = dv.getUint16(24);
 
       if (depth !== 8 && depth !== 16) {
         throw new Error(`Kedalaman bit PSD (${depth}-bit) belum didukung.`);
@@ -1257,7 +1398,6 @@
       const colorModeLen = dv.getUint32(ptr);
       ptr += 4 + colorModeLen;
 
-      // Image Resources Section (ambil DPI 0x03ED bila ada)
       let dpi = 300;
       const imgResLen = dv.getUint32(ptr);
       const imgResEnd = ptr + 4 + imgResLen;
@@ -1278,7 +1418,6 @@
       }
       ptr = imgResEnd;
 
-      // Lewati Layer & Mask Information Section untuk menuju Merged Image Data
       const layerMaskLen = dv.getUint32(ptr);
       ptr += 4 + layerMaskLen;
 
@@ -1290,7 +1429,6 @@
       const channelPlanes = Array.from({ length: channels }, () => new Uint8Array(totalPixels));
 
       if (compression === 0) {
-        // Raw uncompressed
         for (let c = 0; c < channels; c++) {
           const plane = channelPlanes[c];
           for (let p = 0; p < totalPixels; p++) {
@@ -1299,7 +1437,6 @@
           }
         }
       } else if (compression === 1) {
-        // PackBits RLE
         const totalScanlines = channels * height;
         const rowLengths = new Uint16Array(totalScanlines);
         for (let s = 0; s < totalScanlines; s++) {
@@ -1347,7 +1484,6 @@
       const out = outImg.data;
 
       if (colorMode === 4 && channels >= 4) {
-        // CMYK (di PSD 0=tinta penuh, 255=kosong)
         const hasAlpha = channels >= 5;
         for (let p = 0; p < totalPixels; p++) {
           const o = p * 4;
@@ -1361,7 +1497,6 @@
           out[o + 3] = hasAlpha ? channelPlanes[4][p] : 255;
         }
       } else if (colorMode === 1) {
-        // Grayscale
         const hasAlpha = channels >= 2;
         for (let p = 0; p < totalPixels; p++) {
           const o = p * 4;
@@ -1372,7 +1507,6 @@
           out[o + 3] = hasAlpha ? channelPlanes[1][p] : 255;
         }
       } else {
-        // RGB
         const hasAlpha = channels >= 4;
         for (let p = 0; p < totalPixels; p++) {
           const o = p * 4;
@@ -1596,7 +1730,6 @@
             continue;
           }
 
-          // Tambahkan kurva dot-gain sablon agar titik raster lebih padat & menutup celah
           const linearCov = rawA / Math.max(1, solidCutoff);
           const coverage = Math.min(1, Math.pow(linearCov, 0.72) * 1.12);
           const rx = x * cosA - y * sinA;
@@ -2022,8 +2155,6 @@
               printDpi: rasterDpi,
               solidThreshold
             });
-            // Pastikan warna utama/dominan pada tiap piksel tetap padat (under-fill)
-            // sehingga tidak muncul lubang transparan di sela titik raster
             for (let p = 0; p < totalPixels; p++) {
               if (dominantLayerAtPixel[p] === c) {
                 rasterized[p] = 255;
@@ -2040,7 +2171,6 @@
           }
         }
 
-        // Render preview gabungan
         dom.canvasPreview.width = W;
         dom.canvasPreview.height = H;
         const prevCtx = dom.canvasPreview.getContext("2d");
@@ -2077,7 +2207,6 @@
         syncQuickBgButtonsUI();
         appState.previewBlobUrl = null;
 
-        // Buat tiap layer PNG transparan
         const digits = Math.max(2, String(k).length);
         const layers = [];
         const layerCanvas = document.createElement("canvas");
@@ -2129,7 +2258,6 @@
           await yieldFrame();
         }
 
-        // Bersihkan blob URL lama jika ada
         appState.layers.forEach((oldL) => {
           if (oldL.blobUrl) URL.revokeObjectURL(oldL.blobUrl);
         });
@@ -2172,12 +2300,6 @@
         <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-slate-700">${dpi} DPI</span>
         <span class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700">${modeBadgeText}</span>
         <span class="rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-semibold text-indigo-700">${layers.length} Warna</span>
-      `;
-
-      dom.headerMetaBadges.innerHTML = `
-        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${width}×${height} px</span>
-        <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono-code text-[11px] text-slate-700">${dpi} DPI</span>
-        <span class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">Selesai (${layers.length} Warna)</span>
       `;
 
       dom.colorListContainer.innerHTML = "";
@@ -2521,7 +2643,7 @@
       );
     }
 
-    // Zoom & Pan Preview (GPU-accelerated + requestAnimationFrame)
+    // Zoom & Pan Preview
     let previewTransformRaf = null;
     function schedulePreviewTransform() {
       if (previewTransformRaf !== null) return;
@@ -2581,7 +2703,7 @@
     dom.btnPreviewZoomOut.addEventListener("click", () => setPreviewZoom(appState.previewZoom / 1.25));
     dom.btnPreviewZoomReset.addEventListener("click", resetPreviewTransform);
 
-    // Event Listener Kontrol & Otomatis Update Setelah Diproses Pertama Kali
+    // Event Listener Kontrol
     dom.btnStart.addEventListener("click", runColorSeparation);
     dom.btnClearLog.addEventListener("click", () => {
       dom.logConsole.innerHTML = "";
@@ -2618,7 +2740,7 @@
       if (appState.hasSeparated && dom.selectSepMode.value === "raster") runColorSeparation();
     });
 
-    // Event Hapus Background & Layer Background + Custom Lightweight Color Picker
+    // Event Hapus Background & Layer Background
     dom.chkRemoveBg.addEventListener("change", () => {
       dom.removeBgControls.classList.toggle("hidden", !dom.chkRemoveBg.checked);
       syncQuickBgButtonsUI();
@@ -2653,7 +2775,7 @@
       }
     });
 
-    // Helper Konversi HSV <-> HEX untuk Custom Color Picker Ringan
+    // Helper Konversi HSV <-> HEX untuk Custom Color Picker
     const cpState = { h: 220, s: 0.53, v: 0.15, draggingSv: false };
     const SHIRT_PRESETS = [
       "#111827", "#000000", "#FFFFFF", "#F8FAFC", "#DC2626", "#2563EB", "#16A34A",
