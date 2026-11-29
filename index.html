@@ -436,7 +436,7 @@
               type="button"
               class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-4 text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span id="btn-start-label">Mulai Pisah Warna</span>
+              <span id="btn-start-label">Mulai Pecah Warna</span>
             </button>
 
             <div class="flex items-center gap-3">
@@ -469,7 +469,7 @@
               id="log-console"
               class="log-scroll h-40 overflow-y-auto rounded-xl bg-slate-950 text-slate-200 p-3 text-xs font-mono-code leading-relaxed border border-slate-800"
             >
-              <div class="text-slate-400">Siap. Pilih atau seret gambar (JPG, PNG, WebP, .PSD) ke kotak preview, lalu klik "Mulai Pisah Warna".</div>
+              <div class="text-slate-400">Siap. Pilih atau seret gambar (JPG, PNG, WebP, .PSD) ke kotak preview, lalu klik "Mulai Pecah Warna".</div>
             </div>
           </div>
         </div>
@@ -481,7 +481,7 @@
           <!-- Header Hasil & Tombol Unduh .PSD -->
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">Hasil Pemisahan Warna</h2>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Hasil Pemecahan Warna</h2>
               <p id="psd-status-hint" class="text-xs text-slate-500 mt-0.5">
                 Siap menyusun berkas .PSD berlapis sesuai urutan warna terang → gelap.
               </p>
@@ -764,7 +764,7 @@
           </div>
           <div id="layers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             <div class="col-span-full py-8 text-center text-xs text-slate-400">
-              Unggah gambar dan klik "Mulai Pisah Warna" untuk menghasilkan layer PNG transparan.
+              Unggah gambar dan klik "Mulai Pecah Warna" untuk menghasilkan layer PNG transparan.
             </div>
           </div>
         </div>
@@ -1593,8 +1593,8 @@
             resetPreviewTransform();
             await renderRawUploadedImageToPreview();
 
-            appendLog(`File .PSD dimuat (${parsed.width}×${parsed.height} px, ${parsed.dpi} DPI, ${parsed.modeLabel}). Klik "Mulai Pisah Warna".`, "success");
-            showToast(`File "${file.name}" berhasil dimuat. Klik "Mulai Pisah Warna" untuk memproses.`, "PSD Siap");
+            appendLog(`File .PSD dimuat (${parsed.width}×${parsed.height} px, ${parsed.dpi} DPI, ${parsed.modeLabel}). Klik "Mulai Pecah Warna".`, "success");
+            showToast(`File "${file.name}" berhasil dimuat. Klik "Mulai Pecah Warna" untuk memproses.`, "PSD Siap");
           };
           img.src = parsed.dataUrl;
           return;
@@ -1621,8 +1621,8 @@
           resetPreviewTransform();
           await renderRawUploadedImageToPreview();
 
-          appendLog(`Gambar "${file.name}" dimuat (${appState.width}×${appState.height} px, ${detectedDpi} DPI). Klik "Mulai Pisah Warna".`, "info");
-          showToast(`Gambar "${file.name}" siap. Atur jumlah warna lalu klik "Mulai Pisah Warna".`, "Gambar Siap");
+          appendLog(`Gambar "${file.name}" dimuat (${appState.width}×${appState.height} px, ${detectedDpi} DPI). Klik "Mulai Pecah Warna".`, "info");
+          showToast(`Gambar "${file.name}" siap. Atur jumlah warna lalu klik "Mulai Pecah Warna".`, "Gambar Siap");
         };
         img.onerror = () => {
           URL.revokeObjectURL(blobUrl);
@@ -2271,15 +2271,15 @@
         renderResultsUI();
         setProgress(1.0);
         appendLog(`Selesai. ${k} layer PNG & .PSD siap diunduh (${W}×${H} px, ${appState.dpi} DPI).`, "success");
-        showToast(`Pemisahan ${k} warna selesai pada resolusi penuh ${W}×${H} px.`, "Selesai");
+        showToast(`Pemecahan ${k} warna selesai pada resolusi penuh ${W}×${H} px.`, "Selesai");
       } catch (err) {
         console.error(err);
         appendLog(`Terjadi kesalahan: ${err.message || err}`, "error");
-        showToast("Gagal memproses pemisahan warna.", "Error", "error");
+        showToast("Gagal memproses pemecahan warna.", "Error", "error");
       } finally {
         appState.isRunning = false;
         dom.btnStart.disabled = false;
-        dom.btnStartLabel.textContent = "Mulai Pisah Warna";
+        dom.btnStartLabel.textContent = "Mulai Pecah Warna";
       }
     }
 
@@ -2900,7 +2900,7 @@
     dom.btnDownloadActiveLayer.addEventListener("click", () => {
       const layer = appState.layers[appState.selectedLayerIdx];
       if (!layer) {
-        showToast("Jalankan pemisahan warna terlebih dahulu.", "Info", "warn");
+        showToast("Jalankan pemecahan warna terlebih dahulu.", "Info", "warn");
         return;
       }
       triggerBlobDownload(layer.blob, layer.fileName);
@@ -2916,7 +2916,7 @@
 
     dom.btnDownloadList.addEventListener("click", () => {
       if (!appState.listText) {
-        showToast("Jalankan pemisahan warna terlebih dahulu.", "Info", "warn");
+        showToast("Jalankan pemecahan warna terlebih dahulu.", "Info", "warn");
         return;
       }
       const blob = new Blob([appState.listText], { type: "text/plain;charset=utf-8" });
@@ -2950,7 +2950,7 @@
     dom.btnDownloadPsd.addEventListener("click", () => {
       if (appState.isExportingPsd) return;
       if (!appState.layers || appState.layers.length === 0) {
-        showToast("Jalankan pemisahan warna terlebih dahulu sebelum mengunduh .PSD.", "Belum Ada Hasil", "warn");
+        showToast("Jalankan pemecahan warna terlebih dahulu sebelum mengunduh .PSD.", "Belum Ada Hasil", "warn");
         return;
       }
 
@@ -2965,8 +2965,8 @@
           const rawBase = (dom.inputFilePath.value || appState.fileName)
             .split(/[\\/]/)
             .pop()
-            .replace(/\.[^/.]+$/, "") || "separasi";
-          const psdName = `${rawBase}_separasi_${appState.layers.length}warna.psd`;
+            .replace(/\.[^/.]+$/, "") || "pecahwarna";
+          const psdName = `${rawBase}_pecahwarna_${appState.layers.length}warna.psd`;
 
           triggerBlobDownload(psdBlob, psdName);
 
