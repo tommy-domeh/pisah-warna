@@ -304,6 +304,7 @@
                   >
                     <option value="round" selected>Bulat</option>
                     <option value="ellipse">Elips</option>
+                    <option value="diamond">Diamond (Wajik)</option>
                     <option value="line">Garis</option>
                   </select>
                 </div>
@@ -1608,11 +1609,13 @@
             spotVal = Math.abs(v);
           } else if (shape === "ellipse") {
             spotVal = Math.min(1, Math.hypot(u * 0.82, v * 1.22) / 1.04);
+          } else if (shape === "diamond") {
+            spotVal = Math.min(1, (Math.abs(u) + Math.abs(v)) / 2);
           } else {
             spotVal = Math.min(1, Math.hypot(u, v) / 1.02);
           }
 
-          const threshold = shape === "line" ? coverage : Math.sqrt(coverage);
+          const threshold = shape === "line" || shape === "diamond" ? coverage : Math.sqrt(coverage);
           outMask[p] = spotVal <= threshold ? 255 : 0;
         }
       }
@@ -2156,7 +2159,7 @@
       const { layers, width, height, dpi, sepMode, rasterLpi, rasterAngle, rasterShape, solidThreshold } = appState;
       dom.layerCountLabel.textContent = layers.length;
 
-      const shapeLabelMap = { round: "Bulat", ellipse: "Elips", line: "Garis" };
+      const shapeLabelMap = { round: "Bulat", ellipse: "Elips", diamond: "Diamond", line: "Garis" };
       const modeBadgeText =
         sepMode === "raster"
           ? `Raster ${rasterLpi} LPI • ${rasterAngle}° • ${shapeLabelMap[rasterShape] || rasterShape} • Padat ≥${solidThreshold}%`
